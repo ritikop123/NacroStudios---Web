@@ -7,3 +7,6 @@ AGENTS.md
 .env*
 !.env.example
 .DS_Store
+.data
+.open-next
+.wrangler
