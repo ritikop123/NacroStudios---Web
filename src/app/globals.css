@@ -62,7 +62,11 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter:first-child { height: 150vh; }
 .chapter-text { position: sticky; top: 0; display: grid; align-content: center; justify-items: start; gap: 22px; width: min(1280px, 100% - 48px); min-height: 100vh; min-height: 100svh; margin-inline: auto; padding-top: 80px; }
 .chapter-text > * { max-width: min(520px, 36vw); }
-.chapter-text > h1 { max-width: min(660px, 42vw); }
+.chapter-text > .opening { position: relative; max-width: min(660px, 42vw); }
+/* The scroll mouse stands above the end of the heading's first line. */
+.scroll-hint { position: absolute; right: 0; bottom: calc(100% + 14px); display: flex; align-items: center; gap: 12px; font: 600 18px/1 var(--display); color: #dbe8e4; }
+.scroll-hint svg { width: 44px; height: 60px; overflow: visible; }
+.wheel { fill: #ffa05f; filter: drop-shadow(0 0 .6px #ffb27a) drop-shadow(0 0 1.6px #ff8a2a) drop-shadow(0 0 3.5px #ff7a1a); }
 /* The opening picture stands beside the words, on a soft shadow of its own. */
 .chapter-text > .cutout { position: absolute; right: min(-1.5vw, (1280px - 100vw) * .4); top: 54%; width: min(46vw, 800px); max-width: none; transform: translateY(-50%); }
 .cutout::before { content: ''; position: absolute; inset: 82% 2% -5%; background: radial-gradient(closest-side, #040b0ccc, transparent); }
@@ -187,7 +191,7 @@ img { display: block; max-width: 100%; height: auto; }
 @media (max-width: 900px) {
   .stage { background: radial-gradient(ellipse 90% 40% at 50% 34%, #2f6a68, #17393c 50%, var(--night) 90%); }
   .chapter-text { align-content: end; gap: 14px; width: 100%; padding: 0; }
-  .chapter-text > *, .chapter-text > h1 { max-width: 620px; margin-inline: 24px; position: relative; }
+  .chapter-text > *, .chapter-text > .opening { max-width: 620px; margin-inline: 24px; position: relative; }
   .chapter-text { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .chapter-text > .cutout { position: relative; right: auto; top: auto; order: -1; width: clamp(180px, (100svh - 490px) * 1.33, min(100% - 32px, 560px)); margin-inline: auto; transform: none; }
   .chapter-text > .cutout:has(.floating) { right: auto; top: auto; left: 6%; width: clamp(86px, var(--room) * .96, min(76%, 480px)); }
@@ -216,6 +220,8 @@ img { display: block; max-width: 100%; height: auto; }
   .entry-other { margin-top: 8px; }
   .keeper { width: min(100%, 68vh, 660px); margin-top: 38px; }
 }
+
+@media (max-width: 900px), (max-height: 600px), (pointer: coarse) { .scroll-hint { display: none; } }
 
 /* On phones the keeper stands behind the form, seen from the waist up. */
 @media (max-width: 900px) {
@@ -257,6 +263,7 @@ img { display: block; max-width: 100%; height: auto; }
 @keyframes rise { from { opacity: 0; translate: 0 56px; } }
 @keyframes pass { 0%, 14% { opacity: 0; translate: 0 70px; } 28%, 72% { opacity: 1; translate: 0 0; } 87%, 100% { opacity: 0; translate: 0 -70px; } }
 @keyframes hover { 50% { translate: 0 -14px; rotate: 2deg; } }
+@keyframes wheel { 0%, 15% { translate: 0 0; opacity: .8; } 45%, 65% { translate: 0 2px; opacity: 1; } 85%, 100% { translate: 0 0; opacity: .8; } }
 @keyframes sway { 50% { transform: rotateY(-7deg) rotateX(1deg); translate: 0 -8px; } }
 @keyframes depart { 0%, 62% { opacity: 1; translate: 0 0; } 84%, 100% { opacity: 0; translate: 0 -70px; } }
 
@@ -270,6 +277,7 @@ img { display: block; max-width: 100%; height: auto; }
   .entry-form > :nth-child(3) { animation-delay: .14s; }
   .entry-form > :nth-child(4) { animation-delay: .21s; }
   .keeper { animation: arrive 1.1s var(--ease) .1s backwards; }
+  .wheel { animation: wheel 1.8s ease-in-out infinite; }
   .floating { animation: hover 6s ease-in-out infinite; }
   .panel img { animation: sway 9s ease-in-out infinite; }
 

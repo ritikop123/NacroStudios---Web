@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { chapters } from '@/content/site';
+import { ScrollHint } from './ScrollHint';
 
 /** The opening of the home page: one chapter for each product, fading in and out as the visitor scrolls. */
 export function Story() {
@@ -11,7 +12,7 @@ export function Story() {
         {chapters.map(({ id, title, text, points, cutout }, i) => (
           <article className="chapter" key={id} id={id} data-tone={id}>
             <div className="chapter-text">
-              {i === 0 ? <h1>{title}</h1> : <h2>{title}</h2>}
+              {i === 0 ? <div className="opening"><ScrollHint /><h1>{title}</h1></div> : <h2>{title}</h2>}
               <p>{text}</p>
               {i === 0 && (
                 <div className="actions">
