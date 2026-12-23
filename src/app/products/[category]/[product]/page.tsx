@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Blocks, topicId } from '@/components/Blocks';
+import { Blocks } from '@/components/Blocks';
 import { NextStep } from '@/components/NextStep';
 import { categories } from '@/content/products';
 
@@ -26,7 +26,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const { category, product } = await find(params);
   const { blocks, facts } = product.explore;
-  const topics = blocks.flatMap((block) => (block.type === 'heading' ? [block.text] : []));
   const poster = blocks.find((block) => block.type === 'picture')?.image ?? product.image;
   const others = category.products.filter(({ id }) => id !== product.id);
 
@@ -38,9 +37,6 @@ export default async function ProductPage({ params }: Props) {
             <Link className="back" href={`/products/${category.id}`}>All {category.title.toLowerCase()}</Link>
             <h1>{product.name}</h1>
             <p>{product.text}</p>
-            <nav className="topics" aria-label="On this page">
-              {topics.map((topic) => <a key={topic} href={`#${topicId(product.id, topic)}`}>{topic}</a>)}
-            </nav>
           </div>
           <Image src={product.image} alt={product.alt} priority sizes="(max-width: 700px) 70vw, 420px" />
         </div>
@@ -56,7 +52,7 @@ export default async function ProductPage({ params }: Props) {
             </dl>
           </aside>
           <article className="blocks">
-            <Blocks blocks={blocks} product={product.id} poster={poster} />
+            <Blocks blocks={blocks} poster={poster} />
           </article>
           <nav className="others" aria-label={`Other ${category.title.toLowerCase()}`}>
             <h2>Other {category.title.toLowerCase()}</h2>

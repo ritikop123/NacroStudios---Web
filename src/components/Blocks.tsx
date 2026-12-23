@@ -2,8 +2,6 @@ import Image, { type StaticImageData } from 'next/image';
 import type { Block, Picture } from '@/content/explore/blocks';
 import { Video } from './Video';
 
-export const topicId = (product: string, heading: string) => `${product}-${heading.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-')}`;
-
 function Shot({ image, alt, caption, sizes = '(max-width: 960px) 92vw, 820px' }: Picture & { sizes?: string }) {
   return (
     <figure>
@@ -13,9 +11,9 @@ function Shot({ image, alt, caption, sizes = '(max-width: 960px) 92vw, 820px' }:
   );
 }
 
-function One({ block, product, poster }: { block: Block; product: string; poster: StaticImageData }) {
+function One({ block, poster }: { block: Block; poster: StaticImageData }) {
   switch (block.type) {
-    case 'heading': return <h2 id={topicId(product, block.text)}>{block.text}</h2>;
+    case 'heading': return <h2>{block.text}</h2>;
     case 'text': return <p>{block.text}</p>;
     case 'list': return <ul>{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
     case 'steps': return <ol>{block.items.map((item) => <li key={item}>{item}</li>)}</ol>;
@@ -33,6 +31,6 @@ function One({ block, product, poster }: { block: Block; product: string; poster
 }
 
 /** The content of a product's page, from its list of blocks. */
-export function Blocks({ blocks, product, poster }: { blocks: Block[]; product: string; poster: StaticImageData }) {
-  return blocks.map((block, i) => <One key={i} block={block} product={product} poster={poster} />);
+export function Blocks({ blocks, poster }: { blocks: Block[]; poster: StaticImageData }) {
+  return blocks.map((block, i) => <One key={i} block={block} poster={poster} />);
 }

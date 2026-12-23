@@ -3,7 +3,7 @@ import type { StaticImageData } from 'next/image';
 
 export type Picture = { image: StaticImageData; alt: string; caption?: string };
 export type Block =
-  /** Starts a new topic. It also appears in the row of topics at the top. */
+  /** Starts a new topic. */
   | { type: 'heading'; text: string }
   | { type: 'text'; text: string }
   | { type: 'list'; items: string[] }
