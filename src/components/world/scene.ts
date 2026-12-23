@@ -9,6 +9,7 @@ const PLACES: Record<IslandId, [number, number, number]> = {
   setups: [0, 0, 0], plugins: [105, -34, -40], menus: [-40, -80, 70], configs: [-190, -104, -10], optimizations: [-310, -150, -60],
 };
 const FOV = 30;
+const NAV = 84; // height kept free for the navigation bar on narrow screens
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
@@ -65,9 +66,13 @@ export async function startWorld({ canvas, chapters, shots, covered, still, base
   const target = new Vector3();
   let width = 0, height = 0, shown = -1, last = born, slow = 0;
 
+  // On narrow screens the island gets the space between the navigation bar and the words.
+  const words = chapters[covered.indexOf(false)]?.querySelector('.chapter-text');
+  let room = 1;
   const resize = () => {
     width = canvas.clientWidth; height = canvas.clientHeight;
     if (!width || !height) return;
+    if (words) room = Math.max(80, words.querySelector('h2')!.getBoundingClientRect().top - words.getBoundingClientRect().top - NAV);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -90,10 +95,10 @@ export async function startWorld({ canvas, chapters, shots, covered, still, base
     const rest = clamp(-tops[Math.round(shown)].top / Math.max(1, tops[Math.round(shown)].height - vh));
     const sway = still ? 0 : Math.sin(now / 4200) * 0.035;
     const turn = mix(a.turn, b.turn, t) + sway + (still ? 0 : (goal + rest) * 0.06), tilt = mix(a.tilt, b.tilt, t);
-    const fit = width > 900 ? Math.max(1, 1.55 / camera.aspect) : Math.max(1, 0.86 / camera.aspect);
+    const fit = width > 900 ? Math.max(1, 1.55 / camera.aspect) : Math.max(1, 0.86 / camera.aspect, (0.9 * height) / room);
     // Leave room for the words: beside the island on wide screens, below it on narrow ones.
     if (width > 900) camera.setViewOffset(width, height, -width * mix(a.shift ?? 0.2, b.shift ?? 0.2, t), 0, width, height);
-    else camera.setViewOffset(width, height, 0, height * 0.2, width, height);
+    else camera.setViewOffset(width, height, 0, height / 2 - NAV - room / 2, width, height);
     const travel = a.island === b.island ? 0 : Math.sin(t * Math.PI) * 55;
     const distance = mix(a.distance, b.distance, t) * fit + travel;
     target.set(mix(pa[0], pb[0], t) + 24, mix(pa[1] + a.height, pb[1] + b.height, t), mix(pa[2], pb[2], t) + 24);

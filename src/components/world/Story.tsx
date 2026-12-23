@@ -57,7 +57,11 @@ export function Story() {
                   <Image src={chapter.cutout.image} alt={chapter.cutout.alt} priority={i === 0} sizes="(max-width: 900px) 92vw, 46vw" />
                 </div>
               )}
-              {chapter.points && <ul>{chapter.points.map((point) => <li key={point}>{point}</li>)}</ul>}
+              {chapter.points && (
+                <ul>
+                  {chapter.points.map(({ title, text }) => <li key={title}><div><strong>{title}</strong> {text}</div></li>)}
+                </ul>
+              )}
             </div>
           </article>
         ))}

@@ -82,8 +82,9 @@ img { display: block; max-width: 100%; height: auto; }
 .cutout > .floating { position: absolute; left: -17%; top: 5%; width: 42%; filter: drop-shadow(0 0 28px #ff8a2a80); }
 [data-tone='server-setups'] .cutout, [data-tone='optimizations'] .cutout { margin-right: 2vw; }
 .chapter-text p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #dbe8e4; }
-.chapter-text ul { display: grid; gap: 10px; }
-.chapter-text li { display: flex; gap: 12px; }
+.chapter-text ul { display: grid; gap: clamp(10px, 1.8vh, 18px); }
+.chapter-text li { display: flex; gap: 14px; font-size: 17px; line-height: 1.45; color: #c3d5d1; }
+.chapter-text li strong { display: block; font-size: 18px; color: var(--text); }
 .chapter-text li::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 9px; background: var(--copper); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 /* Without WebGL each chapter shows its own picture. */
@@ -176,16 +177,31 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter-text > *, .chapter-text > h1 { max-width: 620px; margin-inline: 24px; position: relative; }
   .chapter-text { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .chapter-text > .cutout { position: relative; right: auto; top: auto; order: -1; width: clamp(180px, (100svh - 490px) * 1.33, min(100% - 32px, 560px)); margin-inline: auto; transform: none; }
-  .chapter-text > .cutout:has(.floating) { right: auto; top: auto; left: 6%; width: clamp(144px, (100svh - 420px) * .96, min(76%, 480px)); }
-  .chapter-text > .cutout.panel { right: auto; top: auto; width: clamp(150px, (100svh - 400px) * .79, min(74%, 420px)); }
+  .chapter-text > .cutout:has(.floating) { right: auto; top: auto; left: 6%; width: clamp(86px, var(--room) * .96, min(76%, 480px)); }
+  .chapter-text > .cutout.panel { right: auto; top: auto; width: clamp(72px, var(--room) * .79, min(74%, 420px)); }
+  .chapter-text li { font-size: 15.5px; line-height: 1.4; }
+  .chapter-text li strong { display: inline; font-size: inherit; }
+  .chapter-text li strong::after { content: '.'; }
+  .chapter-text li::before { margin-top: 6px; }
+  .chapter-text:has(ul) p { font-size: 17px; line-height: 1.4; }
+  /* The pictures share the window with the words, so they get the height that is left. */
+  .chapter-text:has(ul) { --room: (100svh - 560px); }
+  .chapter-text:has(ul) > .cutout:not(.panel, :has(.floating)) { width: clamp(120px, var(--room) * 1.34, min(100% - 32px, 560px)); }
   .chapter-text .button { padding-inline: clamp(12px, 7vw - 11px, 24px); font-size: clamp(15px, 4.1vw, 17px); }
   .chapter-text::before { content: ''; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, var(--night) 34%); }
   .chapter-text:has(.cutout)::before { display: none; }
   .chapter-picture { object-position: 76% 0; }
-  .story[data-mode='still'] .chapter-picture { height: 60%; }
+  .story[data-mode='still'] .chapter-picture { height: 48%; }
   .work-track li { flex-basis: 84vw; }
 }
 
+@media (max-width: 900px) and (max-height: 740px) {
+  .chapter-text:has(ul) { gap: 9px; padding-bottom: 18px; --room: (100svh - 512px); }
+  .chapter-text:has(ul) h2 { font-size: 30px; }
+  .chapter-text:has(ul) p { font-size: 15.5px; }
+  .chapter-text ul { gap: 7px; }
+  .chapter-text li { font-size: 14.5px; line-height: 1.35; }
+}
 @media (max-width: 700px) {
   body { font-size: 16px; }
   .wrap { width: calc(100% - 40px); }
