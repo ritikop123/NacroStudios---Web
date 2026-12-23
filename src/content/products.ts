@@ -1,4 +1,4 @@
-// Everything on the products page. All six products are made up: replace them with real ones before launch.
+// Everything on the products pages. All six products, with their prices and versions, are made up: replace them before launch.
 import type { StaticImageData } from 'next/image';
 import arena from '../../public/pictures/products-arena.webp';
 import claims from '../../public/pictures/products-claims.webp';
@@ -11,54 +11,56 @@ import survival from '../../public/pictures/products-survival.webp';
 
 export type Product = {
   id: string; name: string; text: string; points: string[]; image: StaticImageData; alt: string;
-  /** As shown to the buyer, currency included. Left out, no price is shown. */
-  price?: string;
+  /** As shown to the buyer, currency included. */
+  price: string;
+  /** What the server has to run. */
+  works: string;
 };
 export type Category = {
-  id: 'plugins' | 'server-setups'; title: string; short: string; intro: string;
+  id: 'plugins' | 'server-setups'; title: string; short: string; /** The label on each buy button. */ buy: string; intro: string;
   image: StaticImageData; products: Product[];
 };
 
 export const categories: Category[] = [
   {
-    id: 'plugins', title: 'Plugins', short: 'Add features to the server you already run.',
+    id: 'plugins', title: 'Plugins', buy: 'Buy plugin', short: 'Add features to the server you already run.',
     intro: 'Each plugin adds one thing to your server and comes with its own licence.',
     image: commandBlock,
     products: [
       {
-        id: 'crates', name: 'Crates', text: 'Players open chests with keys and win rewards.', image: crates,
+        id: 'crates', price: '$9.99', works: 'Paper 1.20 to 1.21', name: 'Crates', text: 'Players open chests with keys and win rewards.', image: crates,
         alt: 'An open treasure chest full of gold and gems, with a golden key in front',
         points: ['Keys to give out or sell', 'Your own rewards and chances', 'An opening animation', 'See the prizes before opening'],
       },
       {
-        id: 'claims', name: 'Land claims', text: 'Players protect what they build from everyone else.', image: claims,
+        id: 'claims', price: '$7.99', works: 'Paper 1.20 to 1.21', name: 'Land claims', text: 'Players protect what they build from everyone else.', image: claims,
         alt: 'A small fenced home on a grass block, with a flag flying beside it',
         points: ['Claim land in a few clicks', 'Share a claim with friends', 'Limits for each rank', 'Visible borders around a claim'],
       },
       {
-        id: 'shops', name: 'Player shops', text: 'Players set up shops and trade with each other.', image: shops,
+        id: 'shops', price: '$12.99', works: 'Paper 1.20 to 1.21', name: 'Player shops', text: 'Players set up shops and trade with each other.', image: shops,
         alt: 'A market stall with a striped awning and goods on the counter',
         points: ['Buy and sell from a menu', 'Works while the owner is away', 'Taxes and limits you set', 'A list of every shop to browse'],
       },
     ],
   },
   {
-    id: 'server-setups', title: 'Server setups', short: 'A whole server, configured and ready to start.',
+    id: 'server-setups', title: 'Server setups', buy: 'Buy setup', short: 'A whole server, configured and ready to start.',
     intro: 'Each setup is a complete server. Upload the files to your host, start it and make it your own.',
     image: desk,
     products: [
       {
-        id: 'survival', name: 'Survival', text: 'A relaxed server where players gather, build and trade together.', image: survival,
+        id: 'survival', price: '$39.99', works: 'Paper 1.21', name: 'Survival', text: 'A relaxed server where players gather, build and trade together.', image: survival,
         alt: 'A cottage with trees, a pond and a small field on a grass block',
         points: ['Spawn, homes and warps', 'Land claims and player shops', 'Player, staff and donor ranks', 'Economy and daily rewards'],
       },
       {
-        id: 'lobby', name: 'Lobby', text: 'The first place players land, with a way into each of your game modes.', image: lobby,
+        id: 'lobby', price: '$24.99', works: 'Paper 1.21', name: 'Lobby', text: 'The first place players land, with a way into each of your game modes.', image: lobby,
         alt: 'A stone plaza with two glowing gates and a beacon in the middle',
         points: ['A portal for each server', 'Server selector menu', 'Scoreboard, tab list and chat', 'Protected from building and damage'],
       },
       {
-        id: 'arena', name: 'PvP arena', text: 'Quick fights with kits, ready for players to jump straight in.', image: arena,
+        id: 'arena', price: '$34.99', works: 'Paper 1.21', name: 'PvP arena', text: 'Quick fights with kits, ready for players to jump straight in.', image: arena,
         alt: 'A sand arena with stone stands, banners and two crossed swords',
         points: ['Kits to pick from a menu', 'Kill streaks and rewards', 'Leaderboards at spawn', 'Safe zone around the lobby'],
       },

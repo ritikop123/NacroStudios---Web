@@ -32,7 +32,7 @@ export function Navbar() {
         </button>
         <nav id="menu" aria-label="Main">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={item.href === path ? 'page' : undefined} onClick={close}>{item.label}</Link>
+            <Link key={item.href} href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined} onClick={close}>{item.label}</Link>
           ))}
           <span className="account">
             <Link href="/login" onClick={close}>Log in</Link>
