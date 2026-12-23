@@ -67,11 +67,17 @@ export type Problem = (typeof problems)[ProblemName];
 
 /** The page behind the login. */
 export const area = {
-  hello: (name: string) => `Hi, ${name}`,
+  title: 'Client area',
   text: 'Everything you buy from NacroStudios shows up here.',
   bought: 'Your purchases',
   empty: 'You haven’t bought anything yet.',
   shop: 'View products',
+};
+
+export const profile = {
+  title: 'Your profile',
+  hello: (name: string) => `Hi, ${name}`,
+  text: 'This is your NacroStudios account.',
   details: 'Your details',
   name: 'Username',
   email: 'Email address',

@@ -224,13 +224,13 @@ body:has(.area, .admin) .navbar::before { content: ''; position: absolute; inset
 .next-step p { max-width: 48ch; margin-top: 14px; font-size: 18px; }
 .next-step .button { background: #1d0d05; color: #ffeadd; }
 .next-step .button:hover { background: #3a1c0d; }
-.navbar nav a[aria-current='page'] { color: var(--patina); }
+.navbar nav a:not(.button)[aria-current='page'] { color: var(--patina); }
 
 /* My account */
 .area { padding-block: clamp(120px, 17vh, 190px) calc(2 * var(--block) + 72px); }
 .area h1 { font-size: clamp(36px, 4vw, 54px); overflow-wrap: anywhere; }
 .area h1 + p { margin-top: 14px; font-size: 18px; color: #dbe8e4; }
-.area-parts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 40px; }
+.area-parts { display: grid; gap: 24px; max-width: 760px; margin-top: 40px; }
 .area-parts > section { padding: clamp(20px, 2.4vw, 32px); border-radius: 18px; background: #12282b; }
 .area-parts h2 { font-size: 24px; }
 .area-parts p { margin-top: 12px; color: var(--soft); }
@@ -377,7 +377,6 @@ body:has(.area, .admin) .navbar::before { content: ''; position: absolute; inset
 
 /* On phones the keeper stands behind the form, seen from the waist up. */
 @media (max-width: 900px) {
-  .area-parts { grid-template-columns: minmax(0, 1fr); }
   .entry { padding-top: 88px; background: radial-gradient(ellipse 100% 300px at 50% 210px, #2f6a68, #17393c 50%, var(--night) 92%); }
   .entry .wrap { grid-template-columns: minmax(0, 480px); justify-content: center; align-content: start; gap: 0; }
   .keeper { order: -1; justify-self: center; width: min(100%, 350px); height: 246px; margin-top: 0; aspect-ratio: auto; }
