@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import breakthrough from '../../public/pictures/breakthrough.webp';
-import { LicencePreview } from '@/components/LicencePreview';
 import { Story } from '@/components/world/Story';
 import { questions, steps, work } from '@/content/site';
 
@@ -26,16 +25,6 @@ export default function Home() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section className="band light" id="client-area">
-        <div className="wrap">
-          <div className="heading">
-            <h2>Your purchases and licences in one client area</h2>
-            <p>Moving to a new host? Change the IP and port on your licence yourself. Try it below.</p>
-          </div>
-          <LicencePreview />
         </div>
       </section>
 

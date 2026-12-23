@@ -18,7 +18,7 @@ import workSetups from '../../public/work/sample-setups.webp';
 export const nav = [
   { label: 'Products', href: '/#server-setups' },
   { label: 'Our work', href: '/#our-work' },
-  { label: 'Client area', href: '/#client-area' },
+  { label: 'How it works', href: '/#how-it-works' },
   { label: 'Questions', href: '/#questions' },
 ];
 
@@ -96,11 +96,4 @@ export const questions = [
   { q: 'What does a licence do?', a: 'It links a product to your server. The licence holds your server’s IP and port, so the product knows where it is allowed to run.' },
   { q: 'What if I move to a new host?', a: 'Open the licence in your client area, replace the old IP and port with the new ones, and save.' },
   { q: 'Can I run more than one server?', a: 'Yes. Each licence keeps its own server address, so you can manage several servers from the same account.' },
-];
-
-// Example data for the client area preview. The addresses are reserved for documentation.
-export const sampleLicences = [
-  { id: 'survival', product: 'Survival setup', type: 'Server setup', key: 'NS-7K2M-Q4XD-91PA', ip: '203.0.113.24', port: '25565' },
-  { id: 'economy', product: 'Economy plugin', type: 'Plugin', key: 'NS-3HTB-W8RE-52LC', ip: '203.0.113.24', port: '25565' },
-  { id: 'shop', product: 'Shop menu', type: 'Menu', key: 'NS-9VFN-J6SG-07YU', ip: '', port: '' },
 ];
