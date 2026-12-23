@@ -235,6 +235,20 @@ body:has(.area, .admin) .navbar::before { content: ''; position: absolute; inset
 .area-parts h2 { font-size: 24px; }
 .area-parts p { margin-top: 12px; color: var(--soft); }
 .area-parts .button { margin-top: 24px; }
+@media (min-width: 901px) { .area-parts:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; align-items: start; max-width: none; } }
+.change { border-top: 1px solid #ffffff1c; }
+h2 + .change { margin-top: 14px; border-top: 0; }
+.change summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; transition: color .3s var(--ease); }
+.change summary::-webkit-details-marker { display: none; }
+.change summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--patina); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; transition: rotate .45s var(--ease), translate .45s var(--ease); }
+.change[open] summary::after { rotate: 225deg; translate: 0 3px; }
+.change summary:hover { color: var(--patina); }
+.change form { display: grid; gap: 18px; padding-block: 8px 24px; }
+.change form p, .change form .button { margin-top: 0; }
+.change form .button { justify-self: start; }
+.change .field-error { color: #ffb3a3; }
+.change .field-error:empty, .change-done:empty { display: none; }
+.area-parts .change-done { margin: 0 0 16px; color: var(--patina); }
 .area-list { margin: 14px 0 0; padding: 0; list-style: none; }
 .area-list > * { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-block: 14px; border-top: 1px solid #ffffff1c; }
 .area-list > :first-child { border-top: 0; }

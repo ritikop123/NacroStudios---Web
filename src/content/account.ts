@@ -59,6 +59,11 @@ export const problems = {
   longPassword: { note: 'Use at most 200 characters.', says: 'Whoa, that password is longer than my chest is deep!' },
   wrongLogin: { note: 'This email address and password don’t match an account.', says: 'Hmm, that email and password don’t fit together.' },
   tooMany: { note: 'Too many tries. Wait a while, then try again.', says: 'Slow down! Too many tries. Take a break and come back later.' },
+  wrongPassword: { note: 'This is not your current password.', says: 'Hmm, that’s not your password.' },
+  noCurrent: { note: 'Enter your current password.', says: 'I need your current password first.' },
+  samePassword: { note: 'This is the password you already have. Choose a new one.', says: 'That’s the one you already have!' },
+  sameEmail: { note: 'This is already your email address.', says: 'That’s already your email!' },
+  usedEmail: { note: 'Another account already uses this email address.', says: 'Somebody else uses that email.' },
   closed: { note: 'This account is closed.', says: 'This account has been closed.' },
   failed: { note: 'Something went wrong on our side. Try again in a moment.', says: 'Oops, that one’s on us. Try again in a moment.' },
 };
@@ -83,4 +88,12 @@ export const profile = {
   email: 'Email address',
   since: 'Member since',
   logout: 'Log out',
+  security: 'Email and password',
+};
+
+export const change = {
+  current: 'Current password',
+  busy: 'Saving…',
+  email: { title: 'Change email address', fresh: 'New email address', button: 'Save email address', done: 'Your email address is changed. Use the new one to log in.' },
+  password: { title: 'Change password', fresh: 'New password', button: 'Save password', done: 'Your password is changed.', others: 'This logs you out on your other devices.' },
 };
