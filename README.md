@@ -24,3 +24,9 @@ npm run lint && npm run typecheck
 
 `/login` and `/register` check what is typed, but accounts are not connected yet: `submit` in `src/components/AccountForm.tsx` is where sign-in goes.
 
+
+## Database
+
+PostgreSQL. `database/migrations` holds the tables, and `database/migrate.sh` applies the files a database does not have yet. Add a new numbered file for each change instead of editing one that has been applied.
+
+There are two database accounts: `nacro_owner` runs the migrations, and the website signs in as `nacro_web`, which can read and write rows but not change the tables. Both must exist before the first migration. No passwords belong in this repository.
