@@ -18,8 +18,8 @@ export function Footer() {
         </nav>
         <nav aria-label="Client area">
           <h2>Client area</h2>
-          <Link href="/login" prefetch={false}>Log in</Link>
-          <Link href="/register" prefetch={false}>Create account</Link>
+          <Link href="/login">Log in</Link>
+          <Link href="/register">Create account</Link>
         </nav>
         <nav aria-label="Help">
           <h2>Help</h2>

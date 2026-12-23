@@ -30,7 +30,7 @@ export default function Home() {
           <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
           <div>
             <Questions items={questions} />
-            <Link className="button" href="/register" prefetch={false}>Create account</Link>
+            <Link className="button" href="/register">Create account</Link>
           </div>
         </div>
       </section>

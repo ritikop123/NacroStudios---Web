@@ -33,8 +33,8 @@ export function Navbar() {
             <Link key={item.href} href={item.href} onClick={close}>{item.label}</Link>
           ))}
           <span className="account">
-            <Link href="/login" prefetch={false} onClick={close}>Log in</Link>
-            <Link className="button" href="/register" prefetch={false} onClick={close}>Create account</Link>
+            <Link href="/login" onClick={close}>Log in</Link>
+            <Link className="button" href="/register" onClick={close}>Create account</Link>
           </span>
         </nav>
       </div>

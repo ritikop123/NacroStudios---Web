@@ -16,7 +16,7 @@ export function Story() {
               {i === 0 && (
                 <div className="actions">
                   <a className="button" href="#server-setups">See what we build</a>
-                  <Link className="button quiet" href="/register" prefetch={false}>Create account</Link>
+                  <Link className="button quiet" href="/register">Create account</Link>
                 </div>
               )}
               <div className={cutout.panel ? 'cutout panel' : 'cutout'}>

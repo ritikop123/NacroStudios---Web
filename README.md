@@ -15,7 +15,8 @@ npm run lint && npm run typecheck
 - `src/app/globals.css` holds the colours, type and layout.
 - `src/components/Story.tsx` lays out the opening and the product sections.
 - `public/pictures` holds the cutout pictures of the chapters.
-- `scripts/pictures/desk.js` and `servers.js` are the 3D scenes behind the Server setups and Optimizations pictures. `node scripts/pictures/draw.mjs <desk|servers>` redraws one.
+- `src/components/AccountForm.tsx` is the login and register page; its wording is in `src/content/account.ts`.
+- `scripts/pictures/desk.js` and `servers.js` are the 3D scenes behind the Server setups and Optimizations pictures. `node scripts/pictures/draw.mjs <desk|servers>` redraws one. `keeper.js` is the login and register character, drawn once per pose: `draw.mjs keeper 48 <wave|hide|peek>`.
 
-`/login` and `/register` are linked but not built yet.
+`/login` and `/register` check what is typed, but accounts are not connected yet: `submit` in `src/components/AccountForm.tsx` is where sign-in goes.
 
