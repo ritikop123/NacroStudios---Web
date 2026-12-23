@@ -54,6 +54,9 @@ img { display: block; max-width: 100%; height: auto; }
 .navbar nav a:not(.button):hover::after { scale: 1 1; transform-origin: left; }
 .menu-button { display: none; min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: #ffffff1f; color: var(--text); font: 600 16px var(--body); cursor: pointer; transition: background-color .35s var(--ease), scale .45s var(--ease); }
 
+/* On the plain pages, what scrolls up is gone before it reaches the navbar. */
+body:has(.area, .admin) .navbar::before { content: ''; position: absolute; inset: -12px 0 -24px; z-index: -1; background: linear-gradient(var(--night) calc(100% - 24px), transparent); pointer-events: none; }
+
 /* Story: a fixed stage with chapters scrolling over it. */
 .story { position: relative; background: var(--night); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: radial-gradient(ellipse 58% 62% at 69% 56%, #2f6a68, #17393c 48%, var(--night) 82%); }
@@ -417,6 +420,7 @@ img { display: block; max-width: 100%; height: auto; }
 @keyframes wheel { 0%, 15% { translate: 0 0; opacity: .8; } 45%, 65% { translate: 0 2px; opacity: 1; } 85%, 100% { translate: 0 0; opacity: .8; } }
 @keyframes sway { 50% { transform: rotateY(-7deg) rotateX(1deg); translate: 0 -8px; } }
 @keyframes depart { 0%, 44% { opacity: 1; translate: 0 0; } 60%, 100% { opacity: 0; translate: 0 -24px; } }
+@keyframes leave { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .chapter:first-child .chapter-text > * { animation: arrive 1s var(--ease) backwards; }
@@ -445,6 +449,8 @@ img { display: block; max-width: 100%; height: auto; }
     .story .chapter-text { animation: pass linear both; animation-timeline: --chapter; animation-range: cover; }
     .story .chapter:first-child .chapter-text { animation-name: depart; }
     .band h2, .steps li, .breakthrough, .question, .product { animation: rise var(--ease) both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    /* Gone just before they touch the navbar. */
+    .area h1, .area h1 + p, .admin h1 { animation: leave linear both; animation-timeline: view(block 84px 0px); animation-range: exit -22px exit 0%; }
     .steps li:nth-child(2) { animation-range: entry 10% entry 110%; }
     .steps li:nth-child(3) { animation-range: entry 20% entry 130%; }
   }

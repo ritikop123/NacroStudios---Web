@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import type { ProblemName } from '@/content/account';
 import { query } from '@/lib/db';
 import { isEmail, isUsername, PASSWORD_LENGTH, PASSWORD_MOST } from '@/lib/password';
-import { endSession, startSession, type Role } from '@/lib/session';
+import { endSession, renewHint, startSession, type Role } from '@/lib/session';
 
 export type Field = 'name' | 'email' | 'password';
 /** Without a field, the problem is not about anything that was typed. */
@@ -86,4 +86,8 @@ export async function login(typed: { email: string; password: string }): Promise
 export async function logout() {
   await endSession();
   redirect('/');
+}
+
+export async function renewMember() {
+  await renewHint();
 }
