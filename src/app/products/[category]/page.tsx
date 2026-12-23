@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params }: Props) {
-  const { id, title, intro, image, buy, products } = await find(params);
+  const { id, title, intro, buy, products } = await find(params);
   return (
     <>
       <section className="category">
@@ -35,7 +35,6 @@ export default async function CategoryPage({ params }: Props) {
               ))}
             </nav>
           </div>
-          <Image src={image} alt="" priority sizes="420px" />
         </div>
       </section>
 

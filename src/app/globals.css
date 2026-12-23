@@ -343,7 +343,6 @@ img { display: block; max-width: 100%; height: auto; }
   .catalogue { align-content: start; padding-top: 104px; }
   .doors { grid-template-columns: minmax(0, 1fr); }
   .category .wrap { grid-template-columns: minmax(0, 1fr); }
-  .category:not(.explore-top) img { display: none; }
   .explore-top img { order: -1; justify-self: center; height: 220px; }
   .others a { grid-template-columns: 72px minmax(0, 1fr); gap: 4px 14px; padding: 12px 16px 12px 10px; }
   .others strong { grid-column: 2; }
