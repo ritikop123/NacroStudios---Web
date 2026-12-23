@@ -40,28 +40,23 @@ export default function Home() {
       </section>
 
       <section className="band copper" id="how-it-works">
-        <div className="wrap start">
-          <div>
-            <h2>From account to running server</h2>
-            <ol className="steps">
-              {steps.map((step) => (
-                <li key={step.title}>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
+        <div className="wrap">
+          <h2>From account to running server</h2>
+          <ol className="steps">
+            {steps.map((step) => (
+              <li key={step.title}>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      <section className="band" id="questions">
+      <section className="band wall" id="questions">
         <div className="wrap questions">
-          <div>
-            <h2>Questions about buying and licences</h2>
-            <Link className="button" href="/register" prefetch={false}>Create account</Link>
-          </div>
+          <h2>Questions about buying and licences</h2>
+          <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
           <div>
             {questions.map(({ q, a }, i) => (
               <details key={q} open={i === 0}>
@@ -69,6 +64,7 @@ export default function Home() {
                 <p>{a}</p>
               </details>
             ))}
+            <Link className="button" href="/register" prefetch={false}>Create account</Link>
           </div>
         </div>
       </section>
