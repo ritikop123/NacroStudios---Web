@@ -42,10 +42,10 @@ export async function register(typed: { name: string; email: string; password: s
   if (password.length < PASSWORD_LENGTH) return { field: 'password', problem: 'shortPassword' };
   if (password.length > PASSWORD_MOST) return { field: 'password', problem: 'longPassword' };
 
-  let user: { id: string; role: Role };
+  let user: { id: string; role: Role; username: string };
   try {
     if (await tooMany([{ key: `register ${await visitor()}`, most: 20, minutes: 60 }])) return { problem: 'tooMany' };
-    [user] = await query(`insert into users (username, email, password_hash) values ($1, $2, crypt($3, ${HASH})) returning id, role`, [name, email, digest(password)]);
+    [user] = await query(`insert into users (username, email, password_hash) values ($1, $2, crypt($3, ${HASH})) returning id, role, username`, [name, email, digest(password)]);
     await startSession(user);
   } catch (error) {
     const { code, constraint } = error as { code?: string; constraint?: string };
@@ -68,8 +68,8 @@ export async function login(typed: { email: string; password: string }): Promise
     const own = `login ${email} ${from}`;
     // The last limit stops guessing from many places at once, set high so that a stranger can't easily lock someone out.
     if (await tooMany([{ key: own, most: 10, minutes: 15 }, { key: `login ${from}`, most: 60, minutes: 15 }, { key: `login ${email}`, most: 200, minutes: 60 }])) return { problem: 'tooMany' };
-    const [user] = await query<{ id: string; role: Role; right: boolean; closed: boolean }>(
-      `select id, role, password_hash = crypt($2, password_hash) as right, disabled_at is not null as closed from users where lower(email) = $1`, [email, digest(password)]);
+    const [user] = await query<{ id: string; role: Role; username: string; right: boolean; closed: boolean }>(
+      `select id, role, username, password_hash = crypt($2, password_hash) as right, disabled_at is not null as closed from users where lower(email) = $1`, [email, digest(password)]);
     // As slow as a real check, so the time taken doesn't tell which emails have an account.
     if (!user) await query(`select crypt($1, ${HASH})`, [digest(password)]);
     if (!user?.right) return { field: 'password', problem: 'wrongLogin' };

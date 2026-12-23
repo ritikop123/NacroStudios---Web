@@ -39,14 +39,14 @@ export async function requireAdmin(): Promise<User> {
 }
 
 /** Logs this browser in. Only in actions and route handlers, where cookies can be set. */
-export async function startSession(user: Pick<User, 'id' | 'role'>) {
+export async function startSession(user: Pick<User, 'id' | 'role' | 'username'>) {
   const token = randomBytes(32).toString('base64url');
   await query('delete from sessions where user_id = $1 and expires_at < now()', [user.id]);
   await query(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3 * interval '1 day')`, [hash(token), user.id, DAYS]);
   const jar = await cookies();
   const shared = { path: '/', secure, sameSite: 'lax', maxAge: DAYS * 24 * 60 * 60 } as const;
   jar.set(SESSION_COOKIE, token, { ...shared, httpOnly: true });
-  jar.set(MEMBER_COOKIE, user.role, shared);
+  jar.set(MEMBER_COOKIE, `${user.role}.${user.username}`, shared);
 }
 
 export async function endSession() {

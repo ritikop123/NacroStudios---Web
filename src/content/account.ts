@@ -48,7 +48,7 @@ export const strengthSays: Record<Strength, string> = {
 /** Problems found when the button is pressed: `note` shows under the box, `says` is spoken. */
 export const problems = {
   noName: { note: 'Enter a username.', says: 'Wait, you forgot your username!' },
-  badName: { note: 'Use 3 to 20 letters, numbers, dots, dashes or underscores.', says: 'I can’t write that name down. Try 3 to 20 letters and numbers.' },
+  badName: { note: 'Use 3 to 12 letters, numbers, dots, dashes or underscores.', says: 'I can’t write that name down. Try 3 to 12 letters and numbers.' },
   takenName: { note: 'This username is taken. Choose another one.', says: 'Somebody already goes by that name. Got another one?' },
   noEmail: { note: 'Enter your email address.', says: 'Hold on, the email box is empty!' },
   badEmail: { note: 'Enter a full email address, like name@example.com.', says: 'That email doesn’t look right. It should be like name@example.com.' },
