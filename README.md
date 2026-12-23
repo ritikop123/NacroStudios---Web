@@ -11,8 +11,12 @@ npm run build && npm start
 npm run lint && npm run typecheck
 ```
 
-- `src/content/site.ts` holds the home page wording, products and questions.
+- `src/content/site.ts` holds the home page wording, camera positions, gallery and questions.
 - `src/app/globals.css` holds the colours, type and layout.
-- `scripts/art/scenes.mjs` describes the block artwork. After changing it, run `npm run art` to redraw `public/art`.
+- `src/components/world` draws the 3D islands that assemble as you scroll.
+- `scripts/world/islands.mjs` describes the islands block by block. After changing it, run `npm run world` to rebuild `public/world`.
+- `public/pictures` holds a screenshot of each chapter, shown when a browser can't draw 3D. Retake them if the islands change.
 
-The home page is finished. `/login` and `/register` are linked but not built yet, and the licence screen on the home page is a preview that runs on sample data.
+To add real pictures to "Our work", put them in `public/work` and edit `work` in `src/content/site.ts`. The pictures there now are samples and are labelled as such.
+
+`/login` and `/register` are linked but not built yet, and the licence screen on the home page is a preview that runs on sample data.

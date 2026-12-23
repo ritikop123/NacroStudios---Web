@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { products } from '@/content/site';
+import { chapters } from '@/content/site';
 import { Logo } from './Logo';
 
 export function Footer() {
@@ -12,8 +12,8 @@ export function Footer() {
         </div>
         <nav aria-label="Products">
           <h2>Products</h2>
-          {products.map((product) => (
-            <Link key={product.id} href={`/#${product.id}`}>{product.name}</Link>
+          {chapters.slice(1).map((chapter) => (
+            <Link key={chapter.id} href={`/#${chapter.id}`}>{chapter.title}</Link>
           ))}
         </nav>
         <nav aria-label="Client area">

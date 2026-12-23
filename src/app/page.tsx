@@ -1,47 +1,34 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import heroArt from '../../public/art/hero.webp';
 import { LicencePreview } from '@/components/LicencePreview';
-import { Strata } from '@/components/Strata';
-import { products, questions, steps } from '@/content/site';
+import { Story } from '@/components/world/Story';
+import { questions, steps, work } from '@/content/site';
 
 export default function Home() {
   return (
     <>
-      <section className="hero">
-        <div className="hero-text">
-          <h1>Your Minecraft server, ready to open</h1>
-          <p>NacroStudios makes server setups, plugins and maps. Everything you buy stays in your client area, with its licence and server address.</p>
-          <div className="actions">
-            <a className="button" href="#products">Browse products</a>
-            <Link className="button quiet" href="/register" prefetch={false}>Create account</Link>
-          </div>
-        </div>
-        <div className="hero-art">
-          <Image src={heroArt} alt="A block-built town with a copper-domed hall, market stalls and autumn trees, cut away to show caves below" priority sizes="(max-width: 1180px) 1180px, 100vw" />
-        </div>
-      </section>
+      <Story />
 
-      <section className="band soil" id="products">
-        <div className="wrap">
-          <div className="heading">
-            <h2>What we build for your server</h2>
-            <p>Start with a full setup or add one piece at a time.</p>
+      <section className="work" id="our-work">
+        <div className="work-stage">
+          <div className="wrap">
+            <h2>Our work</h2>
           </div>
-          <ul className="products">
-            {products.map((product) => (
-              <li key={product.id} id={product.id}>
-                <Image src={product.image} alt={product.alt} sizes="(max-width: 760px) 100vw, 600px" />
-                <h3>{product.name}</h3>
-                <p>{product.text}</p>
+          <ul className="work-track" tabIndex={0} aria-label="Our work">
+            {work.map((item) => (
+              <li key={item.title}>
+                <figure>
+                  <Image src={item.picture} alt="" sizes="(max-width: 900px) 84vw, 62vw" />
+                  {item.sample && <span className="sample">Sample picture</span>}
+                  <figcaption><strong>{item.title}</strong> {item.text}</figcaption>
+                </figure>
               </li>
             ))}
           </ul>
         </div>
       </section>
-      <Strata from="var(--soil)" to="var(--calcite)" seed={1} />
 
-      <section className="band calcite" id="client-area">
+      <section className="band light" id="client-area">
         <div className="wrap">
           <div className="heading">
             <h2>Your purchases and licences in one client area</h2>
@@ -50,7 +37,6 @@ export default function Home() {
           <LicencePreview />
         </div>
       </section>
-      <Strata from="var(--calcite)" to="var(--copper)" seed={2} />
 
       <section className="band copper" id="how-it-works">
         <div className="wrap">
@@ -65,9 +51,8 @@ export default function Home() {
           </ol>
         </div>
       </section>
-      <Strata from="var(--copper)" to="var(--slate)" seed={3} />
 
-      <section className="band slate" id="questions">
+      <section className="band" id="questions">
         <div className="wrap questions">
           <div>
             <h2>Questions about buying and licences</h2>
@@ -83,7 +68,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <Strata from="var(--slate)" to="var(--bedrock)" seed={4} />
     </>
   );
 }

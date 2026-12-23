@@ -1,40 +1,67 @@
 // All the words on the home page live here, so they can be edited without touching layout.
 import type { StaticImageData } from 'next/image';
-import custom from '../../public/art/custom.webp';
-import maps from '../../public/art/maps.webp';
-import plugins from '../../public/art/plugins.webp';
-import setups from '../../public/art/setups.webp';
+import custom from '../../public/pictures/custom.webp';
+import intro from '../../public/pictures/intro.webp';
+import maps from '../../public/pictures/maps.webp';
+import plugins from '../../public/pictures/plugins.webp';
+import setups from '../../public/pictures/setups.webp';
+import workCore from '../../public/work/sample-core.webp';
+import workKeep from '../../public/work/sample-keep.webp';
+import workTower from '../../public/work/sample-tower.webp';
+import workTown from '../../public/work/sample-town.webp';
 
 export const nav = [
-  { label: 'Products', href: '/#products' },
+  { label: 'Products', href: '/#server-setups' },
+  { label: 'Our work', href: '/#our-work' },
   { label: 'Client area', href: '/#client-area' },
-  { label: 'How it works', href: '/#how-it-works' },
   { label: 'Questions', href: '/#questions' },
 ];
 
-export type Product = { id: string; name: string; text: string; image: StaticImageData; alt: string };
+export type IslandId = 'setups' | 'plugins' | 'maps' | 'custom';
+/** Where the camera rests for a chapter. Angles are in radians; `height` is the block it looks at. */
+export type Shot = { island: IslandId; turn: number; tilt: number; distance: number; height: number };
+export type Chapter = { id: string; title: string; text: string; points?: string[]; picture: StaticImageData; shot: Shot };
 
-export const products: Product[] = [
+export const chapters: Chapter[] = [
   {
-    id: 'server-setups', name: 'Server setups', image: setups,
+    id: 'intro', title: 'We build Minecraft servers people remember',
+    text: 'Server setups, plugins and maps from NacroStudios. Scroll to watch them come together.',
+    picture: intro, shot: { island: 'setups', turn: -0.5, tilt: 0.26, distance: 128, height: 33 },
+  },
+  {
+    id: 'server-setups', title: 'Server setups',
     text: 'A whole Minecraft server, already configured. Upload the files, start it up and make it your own.',
-    alt: 'A block-built server room with four racks, a desk and a studio member',
+    points: ['Spawn, plugins and settings in one package', 'Yours to change once it’s running'],
+    picture: setups, shot: { island: 'setups', turn: 0.42, tilt: 0.2, distance: 96, height: 37 },
   },
   {
-    id: 'plugins', name: 'Plugins', image: plugins,
-    text: 'Add new features to the server you already run. Each plugin has its own licence, tied to your server.',
-    alt: 'Three glowing plugin cartridges sliding into a block-built machine',
+    id: 'plugins', title: 'Plugins',
+    text: 'Add new features to the server you already run.',
+    points: ['Each plugin has its own licence', 'The licence is tied to your server’s IP and port'],
+    picture: plugins, shot: { island: 'plugins', turn: 0.75, tilt: 0.28, distance: 122, height: 40 },
   },
   {
-    id: 'maps', name: 'Maps and builds', image: maps,
+    id: 'maps', title: 'Maps and builds',
     text: 'Spawns, lobbies and worlds that give players something to look at the moment they join.',
-    alt: 'A miniature landscape with a mountain and a small hall on a workbench',
+    picture: maps, shot: { island: 'maps', turn: 0.3, tilt: 0.36, distance: 118, height: 32 },
   },
   {
-    id: 'custom-work', name: 'Custom work', image: custom,
+    id: 'custom-work', title: 'Custom work',
     text: 'Need something that isn’t on the shelf? Tell us what your server needs and we’ll build it with you.',
-    alt: 'Two builders on scaffolding finishing a stone tower',
+    picture: custom, shot: { island: 'custom', turn: -0.55, tilt: 0.22, distance: 124, height: 42 },
   },
+];
+
+/**
+ * The "Our work" gallery. Put real screenshots in public/work, import them here,
+ * and remove `sample` so the "Sample picture" label goes away.
+ */
+export type Work = { title: string; text: string; picture: StaticImageData; sample?: boolean };
+export const work: Work[] = [
+  { title: 'Spawn town', text: 'Server setup', picture: workTown, sample: true },
+  { title: 'Machine core', text: 'Plugin', picture: workCore, sample: true },
+  { title: 'Mountain keep', text: 'Map', picture: workKeep, sample: true },
+  { title: 'Tower site', text: 'Custom build', picture: workTower, sample: true },
 ];
 
 export const steps = [

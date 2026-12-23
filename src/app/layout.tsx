@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/funnel-display';
 import '@fontsource-variable/onest';
-import '@fontsource-variable/tektur';
 import './globals.css';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'Minecraft server setups, plugins and maps from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
 };
 
-export const viewport: Viewport = { themeColor: '#a5dacb' };
+export const viewport: Viewport = { themeColor: '#0d1b1d' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
