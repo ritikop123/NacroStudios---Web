@@ -1,4 +1,4 @@
-// The Server setups picture: a builder at a desk, showing the block world on the monitor.
+// The Server setups picture: a builder at a desk, pointing at screenshots of a server on the monitor.
 import * as T from 'three';
 import { box, draw, flat, group, painted, pixels, scene, shade, skinned } from './studio.js';
 
@@ -24,26 +24,11 @@ for (let i = 0; i < 4; i++) {
 const monitor = group(scene, -12, 0, 0.5); monitor.rotation.y = 0.2; monitor.scale.setScalar(0.92);
 box(monitor, 9, 0.7, 5.6, flat('#2c3a40'), 0, 0.35, -0.6, 0.25);
 box(monitor, 2.4, 4, 1.4, flat('#35464d'), 0, 2.2, -1.6);
-box(monitor, 22, 14.4, 1.6, flat('#2a383e'), 0, 10.4, 0, 0.5);
-const SW = 80, SH = 50;
-const ground = (x) => (x < 14 ? 33 : x < 27 ? 35 : x < 41 ? 38 : x < 60 ? 34 : 31);
-const trees = [[12, 33, 9], [35, 38, 7], [66, 31, 10]];
-const screen = pixels(SW, SH, (x, y) => {
-  for (const [tx, ty, r] of trees) {
-    const dx = Math.abs(x - tx), up = ty - y;
-    if (up > r - 1 && up <= r + 10 && dx <= (up > r + 6 ? r - 4 : r)) return (x * 7 + y * 13) % 11 < 3 ? '#3f8f3c' : up < r + 2 ? '#2f7434' : '#54ab47';
-    if (dx <= 1 && up > 0 && up <= r) return dx ? '#7a4e2c' : '#8f5f38';
-  }
-  const g = ground(x);
-  if (x >= 27 && x < 41 && y >= g + 1) return y === g + 1 ? '#7fd3f2' : y < 46 ? '#3a97dd' : '#2b7cc0';
-  if (y >= g) return y < g + 3 ? '#74c04d' : y < g + 9 ? ((x + y * 3) % 7 ? '#8a5a37' : '#7a4d2e') : (x * 5 + y * 3) % 13 < 3 ? '#6b7478' : '#838d91';
-  const cloud = (cx, cy, w) => (y >= cy && y < cy + 3 && Math.abs(x - cx) < w) || (y >= cy - 2 && y < cy && Math.abs(x - cx + 1) < w - 4);
-  if (cloud(26, 9, 9) || cloud(50, 6, 7)) return '#ffffff';
-  if (x > 68 && x < 75 && y > 3 && y < 10) return '#ffe07a';
-  return y < 14 ? '#69bdf2' : y < 26 ? '#86cdf6' : '#a8def9';
-}, 0.05);
-const view = new T.Mesh(new T.PlaneGeometry(20.2, 12.6), new T.MeshBasicMaterial({ map: screen })); view.position.set(0, 10.4, 0.83); monitor.add(view);
-box(monitor, 0.8, 0.3, 0.2, new T.MeshBasicMaterial({ color: '#5ff0cf' }), 9.4, 3.65, 0.8);
+box(monitor, 22, 13.4, 1.6, flat('#2a383e'), 0, 10.4, 0, 0.5);
+const screen = await new T.TextureLoader().loadAsync('/server-screens.jpg');
+screen.colorSpace = T.SRGBColorSpace; screen.anisotropy = 16;
+const view = new T.Mesh(new T.PlaneGeometry(20.4, 11.49), new T.MeshBasicMaterial({ map: screen })); view.position.set(0, 10.6, 0.83); monitor.add(view);
+box(monitor, 0.8, 0.3, 0.2, new T.MeshBasicMaterial({ color: '#5ff0cf' }), 9.4, 4.25, 0.8);
 
 // Keyboard and mouse
 const board = group(scene, -4.5, 0, 6.6); board.rotation.y = 0.12;

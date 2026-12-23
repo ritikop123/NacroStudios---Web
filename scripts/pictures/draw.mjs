@@ -11,7 +11,7 @@ const html = `<!doctype html><script type="importmap">{"imports":{"three":"/thre
 const root = new URL('../../', import.meta.url);
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost');
-  response.setHeader('content-type', pathname === '/' ? 'text/html' : 'text/javascript');
+  response.setHeader('content-type', pathname === '/' ? 'text/html' : pathname.endsWith('.jpg') ? 'image/jpeg' : 'text/javascript');
   if (pathname === '/') return response.end(html);
   const file = pathname.startsWith('/three/') ? `node_modules${pathname}` : `scripts/pictures${pathname}`;
   try { response.end(await readFile(new URL(file, root))); } catch { response.writeHead(404).end(); }

@@ -43,7 +43,7 @@ export const chapters: Chapter[] = [
     id: 'server-setups', title: 'Server setups',
     text: 'A whole Minecraft server, already configured. Upload the files, start it up and make it your own.',
     points: ['Spawn, plugins and settings in one package', 'Yours to change once it’s running'],
-    cutout: { image: desk, alt: 'A blocky builder at a desk, pointing at a monitor that shows a block world' },
+    cutout: { image: desk, alt: 'A blocky builder at a desk, pointing at a monitor that shows four views of a Minecraft server' },
     shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
