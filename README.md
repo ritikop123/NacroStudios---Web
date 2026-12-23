@@ -26,7 +26,7 @@ npm run lint && npm run typecheck
 
 `src/app/actions.ts` registers, logs in and logs out. `src/lib/session.ts` says who is logged in (`getUser`, `requireUser`, `requireAdmin`), and `src/lib/db.ts` runs the queries. Nothing sends email yet, so addresses are not confirmed and there is no "forgot password".
 
-`npm run dev` starts a small database of its own in `.data`, so nothing else has to be installed. Delete that folder to start empty. While it runs, `npm run admin -- name@example.com` makes a registered account an admin there. For the real site, run `bash make-admin.sh name@example.com` in `/root/nacro-setup` on the server.
+`npm run dev` starts a small database of its own, kept in `.nacrostudios-dev` in your home folder, so nothing else has to be installed. Delete that folder to start empty. While it runs, `npm run admin -- name@example.com` makes a registered account an admin there. For the real site, run `bash make-admin.sh name@example.com` in `/root/nacro-setup` on the server.
 
 ## Cloudflare
 
