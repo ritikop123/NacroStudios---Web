@@ -1,5 +1,5 @@
 // The login and register picture: the keeper of the client area beside an open chest.
-// ?pose= is wave, hide (hands over the eyes) or peek (one hand lowered). Every pose shares one frame, so they swap in place.
+// ?pose= is wave, point (at the form), hide (hands over the eyes), peek (one hand lowered) or cheer. Every pose shares one frame, so they swap in place.
 import * as T from 'three';
 import { box, draw, flat, group, painted, pixels, scene, shade, skinned } from './studio.js';
 
@@ -7,7 +7,7 @@ const pose = new URLSearchParams(location.search).get('pose') || 'wave';
 
 const HAIR = '#23363a', SKIN = '#c98d68', HOODIE = '#e97f49', CREAM = '#f3e2c4', TROUSERS = '#c9b184', BOOT = '#3a2a24';
 const INK = { H: HAIR, h: '#31494d', S: SKIN, W: '#ffffff', P: '#1f7f72', N: '#b07552', M: '#8d4b38', C: '#d9785a' };
-const FACE = ['HHHhHHHH', 'HhHHHHhH', 'HHSHHSSH', 'HSSSSSSH', 'SPWSSPWS', 'CSSNNSSC', 'SMWWWWMS', 'SSMMMMSS'];
+const FACE = ['HHHhHHHH', 'HhHHHHhH', 'HHHHHSSH', 'HSSSSSSH', 'SPWSSPWS', 'CSSNNSSC', 'SSMWWMSS', 'SSSMMSSS'];
 
 const man = group(scene, 5, 0, 0); man.rotation.y = -0.3;
 for (const x of [-2.05, 2.05]) painted(man, 4, 12, 4, (f, a, b) => (b > 8 ? (b === 9 ? shade(BOOT, 1.5) : BOOT) : (a * 5 + b * 3) % 9 === 0 ? shade(TROUSERS, 0.86) : TROUSERS), x, 6, x > 0 ? 0.7 : -0.5);
@@ -20,7 +20,7 @@ painted(man, 8.1, 12, 4.4, (f, x, y) => {
 box(man, 9.4, 2.4, 3.4, flat(shade(HOODIE, 0.82)), 0, 23.6, -2.6, 0.5);
 
 const head = group(man, 0, 24, 0);
-head.rotation.set(pose === 'wave' ? -0.04 : 0.1, pose === 'wave' ? -0.16 : 0.02, pose === 'peek' ? 0.12 : pose === 'wave' ? 0.07 : 0);
+head.rotation.set(...{ wave: [-0.04, -0.16, 0.07], point: [0.04, -0.42, 0], hide: [0.1, 0.02, 0], peek: [0.1, 0.02, 0.12], cheer: [-0.14, 0, -0.05] }[pose]);
 painted(head, 8, 8, 8, (f, x, y) => {
   if (f === 'front') return INK[FACE[y][x]];
   if (f === 'top' || f === 'back') return (x * 3 + y * 5) % 7 === 0 ? INK.h : HAIR;
@@ -42,6 +42,8 @@ function arm(side, target, twist = 0) {
 }
 const covering = (side) => arm(side, [side * 1.9, 28.3, 7.6], side * -0.35);
 if (pose === 'wave') { arm(-1, [-14, 34, 3]); arm(1, [8.4, 10, 1.5]); }
+if (pose === 'point') { arm(-1, [-16, 23, 7]); arm(1, [8.4, 10, 1.5]); }
+if (pose === 'cheer') { arm(-1, [-13, 35, 2]); arm(1, [13, 35, 2]); }
 if (pose === 'hide') { covering(-1); covering(1); }
 if (pose === 'peek') { arm(-1, [-1.6, 23.6, 8]); covering(1); }
 

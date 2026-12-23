@@ -2,42 +2,68 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { type FocusEvent, type FormEvent, useState } from 'react';
+import { type FormEvent, useState } from 'react';
+import cheer from '../../public/pictures/keeper-cheer.webp';
 import hide from '../../public/pictures/keeper-hide.webp';
 import peek from '../../public/pictures/keeper-peek.webp';
+import point from '../../public/pictures/keeper-point.webp';
 import wave from '../../public/pictures/keeper-wave.webp';
-import { notOpen, pages, type Page } from '@/content/account';
+import { notOpen, pages, type Page, type Problem, problems, says, strengthSays } from '@/content/account';
+import { judge, PASSWORD_LENGTH } from '@/lib/password';
+import { Speech } from './Speech';
 
-const poses = { wave, hide, peek };
-const PASSWORD_LENGTH = 8;
+const poses = { wave, point, hide, peek, cheer };
 const NAME_LENGTH = 20;
 
 type Field = 'name' | 'email' | 'password';
-type Errors = Partial<Record<Field, string>>;
+type Values = Record<Field, string>;
 
-function check(page: Page, field: Field, value: string): string | undefined {
-  if (field === 'name') return value.trim() ? undefined : 'Enter a username.';
+const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+function check(page: Page, field: Field, value: string): Problem | undefined {
+  if (field === 'name') return value.trim() ? undefined : problems.noName;
   if (field === 'email') {
-    if (!value.trim()) return 'Enter your email address.';
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? undefined : 'Enter a full email address, like name@example.com.';
+    if (!value.trim()) return problems.noEmail;
+    return isEmail(value) ? undefined : problems.badEmail;
   }
-  if (!value) return page === 'login' ? 'Enter your password.' : 'Choose a password.';
-  return page === 'register' && value.length < PASSWORD_LENGTH ? `Use at least ${PASSWORD_LENGTH} characters.` : undefined;
+  if (!value) return page === 'login' ? problems.noPassword : problems.noNewPassword;
+  return page === 'register' && value.length < PASSWORD_LENGTH ? problems.shortPassword : undefined;
+}
+
+/** What the character says and does about the box in use. */
+function react(page: Page, field: Field | undefined, values: Values, shown: boolean): { line: string; pose: keyof typeof poses } {
+  if (!field) return { line: pages[page].hello, pose: 'wave' };
+  if (field === 'name') {
+    const name = values.name.trim();
+    return name ? { line: says.named(name), pose: 'wave' } : { line: says.name, pose: 'point' };
+  }
+  if (field === 'email') return { line: isEmail(values.email) ? says.emailed : says.email, pose: 'point' };
+  if (page === 'register' && values.password) {
+    const strength = judge(values.password, values.name, values.email);
+    return { line: strengthSays[strength], pose: strength === 'great' || strength === 'good' ? 'cheer' : 'peek' };
+  }
+  if (shown && values.password) return { line: says.shown, pose: 'peek' };
+  return { line: page === 'register' ? says.newPassword : says.password, pose: 'hide' };
 }
 
 export function AccountForm({ page }: { page: Page }) {
   const words = pages[page];
   const fields: Field[] = page === 'register' ? ['name', 'email', 'password'] : ['email', 'password'];
-  const [name, setName] = useState('');
-  const [errors, setErrors] = useState<Errors>({});
+  const [values, setValues] = useState<Values>({ name: '', email: '', password: '' });
+  const [errors, setErrors] = useState<Partial<Record<Field, Problem>>>({});
+  const [active, setActive] = useState<Field>();
   const [shown, setShown] = useState(false);
-  const [onPassword, setOnPassword] = useState(false);
-  const [done, setDone] = useState(false);
-  const pose = !onPassword ? 'wave' : shown ? 'peek' : 'hide';
+  const [sent, setSent] = useState(false); // the button was the last thing used
+  const problem = sent && active ? errors[active] : undefined;
+  const done = sent && !fields.some((field) => errors[field]);
+  const { line, pose } = problem ? { line: problem.says, pose: 'point' as const }
+    : done ? { line: says.done, pose: 'cheer' as const }
+    : react(page, active, values, shown);
 
   const edited = (field: Field, value: string) => {
-    setDone(false);
-    if (field === 'name') setName(value);
+    setSent(false);
+    setActive(field); // password managers fill boxes without focusing them
+    setValues((now) => ({ ...now, [field]: value }));
     // A message already on screen follows the typing; a new one waits for the button.
     if (errors[field]) setErrors({ ...errors, [field]: check(page, field, value) });
   };
@@ -46,12 +72,15 @@ export function AccountForm({ page }: { page: Page }) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const found: Errors = {};
+    const found: typeof errors = {};
     for (const field of fields) found[field] = check(page, field, String(data.get(field) ?? ''));
     setErrors(found);
+    setSent(true);
     const first = fields.find((field) => found[field]);
-    setDone(!first);
-    if (first) (form.elements.namedItem(first) as HTMLInputElement).focus();
+    if (first) {
+      setActive(first);
+      (form.elements.namedItem(first) as HTMLInputElement).focus();
+    }
     // Accounts are not connected yet: this is where the details will be sent.
   };
 
@@ -60,13 +89,10 @@ export function AccountForm({ page }: { page: Page }) {
     name: field,
     'aria-invalid': Boolean(errors[field]),
     'aria-describedby': errors[field] ? `${field}-note` : undefined,
+    onFocus: () => setActive(field),
     onChange: (event: { target: HTMLInputElement }) => edited(field, event.target.value),
   });
-  const note = (field: Field) => errors[field] && <p className="field-error" id={`${field}-note`}>{errors[field]}</p>;
-
-  const leavePassword = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOnPassword(false);
-  };
+  const note = (field: Field) => errors[field] && <p className="field-error" id={`${field}-note`}>{errors[field].note}</p>;
 
   return (
     <section className="entry">
@@ -88,13 +114,14 @@ export function AccountForm({ page }: { page: Page }) {
               <input type="email" autoComplete={page === 'login' ? 'username' : 'email'} {...input('email')} />
               {note('email')}
             </div>
-            <div className="field" onFocus={() => setOnPassword(true)} onBlur={leavePassword}>
+            <div className="field">
               <label htmlFor="password">Password{page === 'register' && <small>At least {PASSWORD_LENGTH} characters</small>}</label>
               <div className="secret">
                 <input type={shown ? 'text' : 'password'} autoComplete={page === 'login' ? 'current-password' : 'new-password'} autoCapitalize="none" spellCheck={false} {...input('password')} />
-                <button type="button" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
+                <button type="button" aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => { setShown(!shown); setActive('password'); }}>{shown ? 'Hide' : 'Show'}</button>
               </div>
               {note('password')}
+              {page === 'register' && values.password && !errors.password && <Speech text={strengthSays[judge(values.password, values.name, values.email)]} />}
             </div>
             <button className="button" type="submit">{words.button}</button>
             <p className="entry-status" role="status">{done && notOpen}</p>
@@ -102,12 +129,12 @@ export function AccountForm({ page }: { page: Page }) {
           <p className="entry-other">{words.other.ask} <Link href={words.other.href}>{words.other.label}</Link></p>
         </div>
 
-        {/* Decoration: the keeper covers their eyes while a password is typed, and wears the chosen username. */}
-        <div className="keeper" data-pose={pose} aria-hidden="true">
+        {/* Hidden from screen readers, which get the same problems from the notes under the boxes. */}
+        <div className="keeper" aria-hidden="true">
           {Object.entries(poses).map(([key, image]) => (
             <Image key={key} src={image} alt="" data-shown={key === pose} loading="eager" sizes="(max-width: 900px) 300px, 660px" />
           ))}
-          <span className="name-tag">{(page === 'register' && name.trim()) || words.tag}</span>
+          <Speech text={line} />
         </div>
       </div>
     </section>
