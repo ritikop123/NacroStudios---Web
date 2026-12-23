@@ -1,14 +1,16 @@
 // All the words on the home page live here, so they can be edited without touching layout.
 import type { StaticImageData } from 'next/image';
-import custom from '../../public/pictures/custom.webp';
+import configs from '../../public/pictures/configs.webp';
 import intro from '../../public/pictures/intro.webp';
-import maps from '../../public/pictures/maps.webp';
+import menus from '../../public/pictures/menus.webp';
+import optimizations from '../../public/pictures/optimizations.webp';
 import plugins from '../../public/pictures/plugins.webp';
 import setups from '../../public/pictures/setups.webp';
-import workCore from '../../public/work/sample-core.webp';
-import workKeep from '../../public/work/sample-keep.webp';
-import workTower from '../../public/work/sample-tower.webp';
-import workTown from '../../public/work/sample-town.webp';
+import workConfigs from '../../public/work/sample-configs.webp';
+import workMenus from '../../public/work/sample-menus.webp';
+import workOptimizations from '../../public/work/sample-optimizations.webp';
+import workPlugins from '../../public/work/sample-plugins.webp';
+import workSetups from '../../public/work/sample-setups.webp';
 
 export const nav = [
   { label: 'Products', href: '/#server-setups' },
@@ -17,7 +19,7 @@ export const nav = [
   { label: 'Questions', href: '/#questions' },
 ];
 
-export type IslandId = 'setups' | 'plugins' | 'maps' | 'custom';
+export type IslandId = 'setups' | 'plugins' | 'menus' | 'configs' | 'optimizations';
 /** Where the camera rests for a chapter. Angles are in radians; `height` is the block it looks at. */
 export type Shot = { island: IslandId; turn: number; tilt: number; distance: number; height: number };
 export type Chapter = { id: string; title: string; text: string; points?: string[]; picture: StaticImageData; shot: Shot };
@@ -25,7 +27,7 @@ export type Chapter = { id: string; title: string; text: string; points?: string
 export const chapters: Chapter[] = [
   {
     id: 'intro', title: 'We build Minecraft servers people remember',
-    text: 'Server setups, plugins and maps from NacroStudios. Scroll to watch them come together.',
+    text: 'Server setups, plugins, menus, custom configs and optimizations from NacroStudios. Scroll to watch them come together.',
     picture: intro, shot: { island: 'setups', turn: -0.5, tilt: 0.26, distance: 128, height: 33 },
   },
   {
@@ -41,14 +43,19 @@ export const chapters: Chapter[] = [
     picture: plugins, shot: { island: 'plugins', turn: 0.75, tilt: 0.28, distance: 122, height: 40 },
   },
   {
-    id: 'maps', title: 'Maps and builds',
-    text: 'Spawns, lobbies and worlds that give players something to look at the moment they join.',
-    picture: maps, shot: { island: 'maps', turn: 0.3, tilt: 0.36, distance: 118, height: 32 },
+    id: 'menus', title: 'Menus',
+    text: 'In-game menus that are clear and quick to use, so players find your shop, warps and kits without typing commands.',
+    picture: menus, shot: { island: 'menus', turn: 0.38, tilt: 0.16, distance: 122, height: 41 },
   },
   {
-    id: 'custom-work', title: 'Custom work',
-    text: 'Need something that isn’t on the shelf? Tell us what your server needs and we’ll build it with you.',
-    picture: custom, shot: { island: 'custom', turn: -0.55, tilt: 0.22, distance: 124, height: 42 },
+    id: 'custom-configs', title: 'Custom configs',
+    text: 'Keep the plugins you already use. We write their settings around the way your server plays.',
+    picture: configs, shot: { island: 'configs', turn: -0.45, tilt: 0.34, distance: 122, height: 38 },
+  },
+  {
+    id: 'optimizations', title: 'Optimizations',
+    text: 'We look for what is slowing your server down and tune it, so it runs smoother when players are online.',
+    picture: optimizations, shot: { island: 'optimizations', turn: 0.4, tilt: 0.24, distance: 122, height: 39 },
   },
 ];
 
@@ -58,10 +65,11 @@ export const chapters: Chapter[] = [
  */
 export type Work = { title: string; text: string; picture: StaticImageData; sample?: boolean };
 export const work: Work[] = [
-  { title: 'Spawn town', text: 'Server setup', picture: workTown, sample: true },
-  { title: 'Machine core', text: 'Plugin', picture: workCore, sample: true },
-  { title: 'Mountain keep', text: 'Map', picture: workKeep, sample: true },
-  { title: 'Tower site', text: 'Custom build', picture: workTower, sample: true },
+  { title: 'Spawn town', text: 'Server setup', picture: workSetups, sample: true },
+  { title: 'Machine core', text: 'Plugin', picture: workPlugins, sample: true },
+  { title: 'Chest shop', text: 'Menu', picture: workMenus, sample: true },
+  { title: 'Control desk', text: 'Custom config', picture: workConfigs, sample: true },
+  { title: 'Full speed', text: 'Optimization', picture: workOptimizations, sample: true },
 ];
 
 export const steps = [
@@ -71,7 +79,7 @@ export const steps = [
 ];
 
 export const questions = [
-  { q: 'Where do I find what I bought?', a: 'In your client area. Log in and every setup, plugin and map on your account is listed there, next to its licence.' },
+  { q: 'Where do I find what I bought?', a: 'In your client area. Log in and everything on your account is listed there, next to its licence.' },
   { q: 'What does a licence do?', a: 'It links a product to your server. The licence holds your server’s IP and port, so the product knows where it is allowed to run.' },
   { q: 'What if I move to a new host?', a: 'Open the licence in your client area, replace the old IP and port with the new ones, and save.' },
   { q: 'Can I run more than one server?', a: 'Yes. Each licence keeps its own server address, so you can manage several servers from the same account.' },
@@ -81,5 +89,5 @@ export const questions = [
 export const sampleLicences = [
   { id: 'survival', product: 'Survival setup', type: 'Server setup', key: 'NS-7K2M-Q4XD-91PA', ip: '203.0.113.24', port: '25565' },
   { id: 'economy', product: 'Economy plugin', type: 'Plugin', key: 'NS-3HTB-W8RE-52LC', ip: '203.0.113.24', port: '25565' },
-  { id: 'lobby', product: 'Lobby map', type: 'Map', key: 'NS-9VFN-J6SG-07YU', ip: '', port: '' },
+  { id: 'shop', product: 'Shop menu', type: 'Menu', key: 'NS-9VFN-J6SG-07YU', ip: '', port: '' },
 ];

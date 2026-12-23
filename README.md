@@ -1,6 +1,6 @@
 # NacroStudios
 
-The NacroStudios website: Minecraft server setups, plugins and maps, with a client area for purchases and licences.
+The NacroStudios website: Minecraft server setups, plugins, menus, custom configs and optimizations, with a client area for purchases and licences.
 
 Built with Next.js, React and TypeScript.
 

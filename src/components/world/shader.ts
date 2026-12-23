@@ -79,15 +79,18 @@ void main() {
     float edge = 5.0 - floor(hash(vec3(vCell.xz * 8.0 + px.x, vDir)) * 2.4);
     if (px.y > edge) base = vec3(0.19, 0.42, 0.1);
     k = 0.84 + 0.32 * grain;
-  } else if (kind == 6.0) {
-    float flow = fract(hash(vec3(floor(vWorld.x * 4.0), vDir, 1.0)) + vWorld.y * 0.12 - vWorld.z * 0.1 + time * 0.35);
-    k = flow > 0.86 ? 1.9 : 0.95;
-  }
+  } else if (kind == 7.0) k = mod(px.y, 4.0) == 0.0 ? 0.4 : 1.1;
   k = mix(1.0, k, detail);
 
   vec3 lit;
   if (kind == 4.0) lit = base * (1.08 + 0.1 * sin(time * 1.6 + vCell.y * 0.7));
   else lit = base * k * (sunColor * corners(vSun) + skyColor * corners(vOpen) + pow(vLamp, vec3(1.0)) * 2.6);
+
+  if (kind == 7.0 && vDir != 2.0 && vDir != 3.0 && mod(px.y, 4.0) == 2.0 && px.x > 0.0 && px.x < 7.0) {
+    // Status lights, each blinking at its own pace.
+    float on = step(0.45, grain) * step(0.25, fract(grain * 37.0 + time * (0.2 + grain * 0.5)));
+    lit += mix(vec3(0.05, 0.6, 0.42), vec3(0.9, 0.26, 0.06), step(0.5, hash(vCell.yyy + 4.0))) * on;
+  }
 
   lit = lit / (1.0 + max(lit - 0.7, 0.0)); // keep highlights from clipping
   float a = 1.0 - smoothstep(fade.x, fade.y, distance(vWorld, cameraPosition));

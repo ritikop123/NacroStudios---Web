@@ -1,4 +1,4 @@
-// The four islands visitors fly past. Each function returns a World 48 blocks wide and deep.
+// The five islands visitors fly past. Each function returns a World 48 blocks wide and deep.
 import { World, hash, noise } from './voxels.mjs';
 
 // `kind` picks the surface pattern in src/components/world/shader.ts.
@@ -6,11 +6,12 @@ const mat = (kind, hex, hex2 = hex) => ({ kind, hex, hex2 });
 const rough = (hex) => mat(0, hex), sheet = (hex) => mat(1, hex), brick = (hex) => mat(2, hex), plank = (hex) => mat(3, hex), glow = (hex) => mat(4, hex);
 const M = {
   turf: mat(5, '#6b4433', '#79ad58'), soil: rough('#6b4433'), stone: rough('#747a7c'), dark: rough('#50575a'), gem: glow('#5fd6c0'),
-  path: rough('#cdb892'), pave: brick('#d6cfc0'), wall: brick('#ede6d8'), base: brick('#8d9290'), snow: rough('#f4f6f6'),
+  path: rough('#cdb892'), pave: brick('#d6cfc0'), wall: brick('#ede6d8'), base: brick('#8d9290'),
   patina: sheet('#4fae9b'), patinaDark: sheet('#36877a'), copper: sheet('#d9703f'), copperDark: sheet('#a94f2a'), gold: sheet('#e9b34e'),
   steel: sheet('#56646a'), steelDark: sheet('#333f44'), beam: rough('#5b3a28'), planks: plank('#b07a48'), glass: glow('#ffb347'), lamp: glow('#ffc466'),
-  portal: glow('#7ff0dc'), portalDeep: glow('#3cc4b2'), ember: glow('#ff8a4a'), water: mat(6, '#2f9fb0'),
+  portal: glow('#7ff0dc'), portalDeep: glow('#3cc4b2'), ember: glow('#ff8a4a'),
   leafA: rough('#dd7a45'), leafB: rough('#e9a05a'), leafC: rough('#4c9668'), leafD: rough('#c4553a'),
+  rack: mat(7, '#1c282b', '#4fe0c4'), rackB: mat(7, '#1c282b', '#ff9a57'), slot: rough('#8a9698'), panel: sheet('#c3cccb'), panelDark: sheet('#8d9a9b'),
   white: rough('#f7f6f0'), ink: rough('#22302f'), skin: rough('#c98f6b'), teal: rough('#2f8c80'), red: rough('#c4472e'),
 };
 const S = 48, C = 24, G = 24; // width, centre, ground level
@@ -114,67 +115,104 @@ export function plugins() {
   return w;
 }
 
-/** Maps and builds: a mountain, a waterfall and a keep. */
-export function maps() {
-  const height = (x, z) => 25 * Math.exp(-(((x - 15) / 7.5) ** 2) - ((z - 14) / 7.5) ** 2) + 9 * Math.exp(-(((x - 33) / 7) ** 2) - ((z - 13) / 6) ** 2) + noise(x / 5, z / 5, 6) * 2.6 - 0.5;
-  const { w, top, land } = island(height, 25);
-  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
-    if (!land(x, z)) continue;
-    const t = top(x, z);
-    for (let y = G; y < t; y++) if (t - G > 7) w.set(x, y, z, y > G + 17 + hash(x, z) * 3 ? M.snow : hash(x, y, z) > 0.55 ? M.stone : M.dark);
-  }
-  // River from the mountain to the edge.
-  for (let z = 17; z < S; z++) for (let dx = 0; dx < 3; dx++) {
-    const x = 20 + dx + Math.round(Math.sin(z / 5) * 2);
-    if (!land(x, z)) continue;
-    const t = Math.max(G, top(x, z)), next = Math.max(G, top(x, Math.min(S - 1, z + 1)));
-    for (let y = t; y < t + 3; y++) if (w.get(x, y, z)) w.set(x, y, z, null);
-    w.box(x, Math.min(next, t) - 2, z, x, t - 1, z, M.water);
-    if (!land(x, z + 1)) w.box(x, G - 14, z + 1, x, t - 1, z + 1, (a, y) => (hash(a, y) > (y - G + 15) / 9 ? null : M.water));
-  }
+/** Menus: a chest opening into a giant menu full of items. */
+export function menus() {
+  const { w, top, land } = island((x, z) => (Math.hypot(x - C, z - C) > 18 ? noise(x / 5, z / 5, 5) * 2.4 : 0));
+  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) if (Math.hypot(x - 24, z - 24) < 17 && land(x, z)) w.set(x, G - 1, z, hash(x, z, 6) > 0.92 ? M.turf : M.pave);
   w.startBuild();
-  const y = Math.min(top(33, 13), top(30, 10)) - 1; // keep
-  w.box(27, y - 4, 7, 39, y, 18, M.base); w.box(28, y + 1, 8, 38, y + 6, 17, M.wall); w.box(30, y + 1, 10, 36, y + 11, 15, M.wall);
-  for (let x = 28; x <= 38; x += 2) for (const z of [8, 17]) w.set(x, y + 7, z, M.wall);
-  for (const x of [27, 38]) for (const z of [7, 17]) { w.box(x, y - 3, z, x + 1, y + 11, z + 1, M.wall); roof(w, x - 1, z - 1, x + 2, z + 2, y + 12, M.patina, M.copper); w.set(x, y + 9, z + 1, M.glass); }
-  roof(w, 29, 9, 37, 16, y + 12, M.patina, M.copper);
-  w.box(32, y + 1, 17, 34, y + 4, 17, M.glass); for (const x of [31, 33, 35]) w.box(x, y + 8, 15, x, y + 9, 15, M.glass); w.light(33.5, y + 3, 20, '#ffb765', 2.2, 12);
-  w.box(17, G, 32, 27, G, 34, (x, yy, z) => (Math.abs(z - 33) < 2 ? M.planks : null)); // bridge
-  for (const [x, z] of [[8, 30], [32, 32], [36, 27]]) { // cottages
-    const h = top(x + 2, z + 2); w.box(x, h - 1, z, x + 5, h + 3, z + 4, M.wall); w.box(x + 2, h, z + 4, x + 3, h + 1, z + 4, M.beam); w.set(x + 1, h + 2, z + 4, M.glass); w.set(x + 4, h + 2, z + 4, M.glass);
-    roof(w, x - 1, z - 1, x + 6, z + 5, h + 4, M.copper, M.copperDark); w.light(x + 3, h + 2, z + 7, '#ffb765', 1.3, 9);
+  // Chest: planks, dark edges, a gold latch and the lid tipped back.
+  const chest = (x, y) => (x === 12 || x === 35 || y === G || y === G + 8 ? M.beam : M.planks);
+  w.box(12, G, 17, 35, G + 8, 30, chest); w.box(14, G + 7, 19, 33, G + 8, 28, null); w.box(14, G + 6, 19, 33, G + 6, 28, M.lamp);
+  w.box(22, G + 5, 31, 25, G + 8, 31, M.gold);
+  for (let i = 0; i < 9; i++) w.box(12, G + 9 + i, 15 - (i >> 2), 35, G + 9 + i, 16 - (i >> 2), (x) => (x === 12 || x === 35 || i === 8 ? M.beam : M.planks));
+  w.light(24, G + 11, 32, '#ffb765', 2.6, 14);
+  // Menu: six by four slots of three blocks, one of them highlighted.
+  const x0 = 12, y0 = G + 13, z = 24;
+  w.box(x0 - 1, y0 - 1, z - 1, x0 + 25, y0 + 20, z, M.panel);
+  w.box(x0 - 1, y0 - 1, z, x0 + 25, y0 - 1, z, M.panelDark); w.box(x0 + 1, y0 + 18, z, x0 + 11, y0 + 18, z, M.ink);
+  const items = [
+    ['..a.a.b..', M.portal, M.beam], ['.a.aaa.a.', M.gem], ['a.aaaa.a.', M.red], ['.a.aba.a.', M.gold, M.ember], ['aaa.b..b.', M.steel, M.beam], ['aaaabaaaa', M.planks, M.gold],
+    ['aa.a.a.aa', M.copper], ['.a.aaabbb', M.leafC, M.beam], ['aaabbbaaa', M.teal, M.white], ['..aa.aaa.', M.leafB], ['.b.aaaaaa', M.red, M.beam], ['.a.a.a.a.', M.gold],
+  ];
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 6; col++) {
+    const sx = x0 + 1 + col * 4, sy = y0 + 13 - row * 4, item = items[(row * 6 + col * 5 + row) % items.length], hot = row === 1 && col === 3;
+    w.box(sx, sy, z, sx + 2, sy + 2, z, hot ? M.portalDeep : M.slot);
+    if ((row * 7 + col * 3) % 8 === 5 && !hot) continue; // a few empty slots
+    for (let i = 0; i < 9; i++) { const c = item[0][i]; if (c !== '.') w.set(sx + (i % 3), sy + 2 - Math.floor(i / 3), z + 1, c === 'a' ? item[1] : item[2]); }
   }
-  wood(w, land, top, [[5, 23, 3], [10, 39, 4], [27, 40, 3], [41, 22, 4], [29, 26, 3], [14, 27, 3], [40, 35, 3], [27, 22, 4], [16, 42, 2], [34, 40, 4], [9, 26, 2]]);
-  [[30, 30, M.red], [16, 35, M.teal]].forEach(([x, z, s]) => person(w, x, top(x, z), z, s));
+  [[18, 36, M.red], [30, 36, M.teal], [38, 28, M.gold]].forEach(([x, zz, s]) => person(w, x, G, zz, s));
+  [[9, 32], [39, 33], [10, 16], [38, 15]].forEach(([x, zz]) => lamp(w, x, G, zz));
+  wood(w, land, top, [[5, 24, 3], [43, 23, 4], [22, 5, 4], [14, 41, 2], [34, 41, 2], [33, 6, 3]]);
   return w;
 }
 
-/** Custom work: a tower going up inside its scaffold, with a crane. */
-export function custom() {
-  const { w, top, land } = island((x, z) => (Math.hypot(x - C, z - C) > 16 ? noise(x / 5, z / 5, 9) * 2.5 : 0));
-  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) if (Math.hypot(x - 23, z - 24) < 14 && land(x, z)) w.set(x, G - 1, z, hash(x, z) > 0.7 ? M.soil : M.path);
+/** Custom configs: a control desk of sliders and switches, geared to the machinery behind it. */
+export function configs() {
+  const { w, top, land } = island((x, z) => (Math.hypot(x - C, z - C) > 18 ? noise(x / 5, z / 5, 9) * 2.4 : 0));
+  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) if (Math.hypot(x - 24, z - 24) < 17 && land(x, z)) w.set(x, G - 1, z, M.base);
   w.startBuild();
-  w.box(15, G, 16, 30, G + 1, 31, M.base);
-  for (let y = 2; y < 27; y++) for (let x = 16; x < 30; x++) for (let z = 17; z < 31; z++) {
-    const r = Math.hypot(x - 22.5, z - 23.5);
-    if (r > 6.6 || r < 4.6) continue;
-    if (y > 18 && hash(x >> 1, y >> 1, z >> 1) < (y - 18) / 8) continue;
-    const win = y % 7 > 2 && y % 7 < 6 && (x === 22 || x === 23 || z === 23 || z === 24);
-    w.set(x, G + y, z, y % 7 === 0 ? M.copper : win ? M.glass : M.wall);
+  // Desk, stepping down towards the front.
+  const deck = (z) => G + 8 - Math.floor((z - 20) / 3);
+  for (let z = 20; z <= 34; z++) w.box(9, G, z, 38, deck(z), z, (x, y) => (x === 9 || x === 38 ? M.copper : y === deck(z) ? M.steel : M.steelDark));
+  // Sliders: the lit part of each track ends at its knob.
+  [0.75, 0.35, 0.9, 0.55, 0.2].forEach((value, i) => {
+    const x = 12 + i * 4, knob = Math.round(33 - value * 12);
+    for (let z = 21; z <= 33; z++) w.set(x, deck(z) + 1, z, z >= knob ? M.portal : M.ink);
+    w.box(x - 1, deck(knob) + 1, knob - 1, x + 1, deck(knob - 1) + 2, knob, [M.copper, M.gold, M.white, M.copper, M.gold][i]);
+  });
+  for (let i = 0; i < 4; i++) { // switches
+    const z = 21 + i * 3, on = i !== 2;
+    w.box(32, deck(z) + 1, z, 36, deck(z) + 1, z + 1, on ? M.gem : M.ink); w.box(on ? 35 : 32, deck(z) + 1, z, on ? 36 : 33, deck(z) + 2, z + 1, M.white);
   }
-  w.box(21, G + 1, 30, 24, G + 5, 30, M.portal); w.light(23, G + 4, 33, '#5fe6d0', 2.4, 13);
-  for (const x of [14, 31]) for (const z of [15, 32]) w.box(x, G, z, x, G + 24, z, M.beam);
-  for (const y of [8, 16, 24]) { // scaffold decks
-    w.box(14, G + y, 15, 31, G + y, 32, (x, yy, z) => (x < 16 || x > 29 || z < 17 || z > 30 ? M.planks : w.mats[w.get(x, yy, z)]));
-    lamp(w, 15, G + y + 1, 32, 1); lamp(w, 30, G + y + 1, 16, 1);
+  // Gears behind the desk.
+  const gear = (cx, cy, z, r, teeth, main, trim, spin = 0) => {
+    for (let x = cx - r - 3; x <= cx + r + 3; x++) for (let y = cy - r - 3; y <= cy + r + 3; y++) {
+      const d = Math.hypot(x - cx, y - cy), a = Math.atan2(y - cy, x - cx) + spin;
+      const tooth = d <= r + 2.3 && Math.cos(a * teeth) > 0.1, spoke = d < r - 2.5 && d > 2.4 && Math.min(Math.abs(Math.sin(a * 2)), 1) * d > 2.2;
+      if (y < G || (d > r && !tooth) || spoke) continue;
+      w.box(x, y, z, x, y, z + 1, d > r - 1 && d <= r ? trim : main);
+    }
+    w.box(cx - 1, cy - 1, z + 2, cx + 1, cy + 1, z + 2, M.gold);
+  };
+  gear(17, G + 19, 14, 9, 10, M.patina, M.patinaDark); gear(34, G + 14, 14, 6, 7, M.copper, M.copperDark, 0.35); gear(33, G + 28, 14, 4, 6, M.gold, M.copper);
+  w.box(16, G, 11, 18, G + 19, 13, M.steelDark); w.box(33, G, 11, 35, G + 28, 13, M.steelDark);
+  w.light(24, G + 13, 36, '#5fe6d0', 2.2, 18); w.light(24, G + 18, 22, '#ffb765', 2.4, 17);
+  [[20, 37, M.red], [29, 37, M.gold]].forEach(([x, z, s]) => person(w, x, G, z, s));
+  [[8, 37], [40, 36], [7, 17], [41, 17]].forEach(([x, z]) => land(x, z) && lamp(w, x, G, z));
+  wood(w, land, top, [[4, 25, 3], [43, 26, 3], [24, 4, 4], [11, 7, 3], [24, 42, 2]]);
+  return w;
+}
+
+/** Optimizations: racks and fans under a gauge with its needle in the green. */
+export function optimizations() {
+  const { w, top, land } = island((x, z) => (Math.hypot(x - C, z - C) > 18 ? noise(x / 5, z / 5, 11) * 2.4 : 0));
+  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) if (Math.hypot(x - 24, z - 24) < 17 && land(x, z)) w.set(x, G - 1, z, (x + z) % 6 === 0 ? M.patinaDark : M.base);
+  w.startBuild();
+  // Gauge.
+  const cx = 24, cy = G + 15;
+  w.box(10, G, 14, 38, G + 13, 17, M.steelDark); w.box(9, G + 14, 13, 39, G + 14, 18, M.copper);
+  for (let x = cx - 16; x <= cx + 16; x++) for (let y = cy; y <= cy + 16; y++) {
+    const d = Math.hypot(x - cx, y - cy), a = 1 - Math.atan2(y - cy, x - cx) / Math.PI;
+    if (d > 16.3) continue;
+    w.box(x, y, 15, x, y, 16, d > 15 ? M.copper : M.ink);
+    if (d > 10.5 && d <= 14.2 && Math.abs((a * 7) % 1 - 0.5) < 0.44) w.set(x, y, 17, a < 0.29 ? M.ember : a < 0.57 ? M.lamp : M.portal);
   }
-  [[18, 8, M.red], [28, 16, M.teal], [20, 24, M.gold]].forEach(([x, y, s]) => person(w, x, G + y + 1, 31, s));
-  // Crane.
-  w.box(37, G - 1, 20, 39, G, 22, M.steelDark); w.box(38, G + 1, 21, 38, G + 36, 21, (x, y) => (y % 3 ? M.gold : M.copperDark));
-  w.box(18, G + 36, 21, 44, G + 36, 21, (x) => (x % 3 ? M.gold : M.copperDark)); w.box(42, G + 33, 20, 44, G + 35, 22, M.steelDark); w.box(37, G + 33, 20, 39, G + 35, 22, M.glass);
-  w.box(22, G + 31, 21, 22, G + 35, 21, M.ink); w.box(20, G + 28, 19, 24, G + 30, 23, M.copper);
-  w.box(8, G, 24, 11, G + 2, 27, M.wall); w.box(9, G + 3, 25, 10, G + 3, 26, M.wall); w.box(10, G, 34, 14, G + 1, 36, M.planks); w.box(33, G, 32, 36, G + 1, 35, M.copper);
-  person(w, 12, G, 30, M.teal); person(w, 27, G, 37, M.red); lamp(w, 33, G, 38); lamp(w, 12, G, 20);
-  wood(w, land, top, [[5, 21, 3], [22, 4, 4], [40, 12, 3], [42, 30, 2], [22, 43, 2]]);
+  for (let i = 0; i <= 11; i += 0.5) w.box(Math.round(cx + Math.cos(0.62) * i), Math.round(cy + Math.sin(0.62) * i), 17, Math.round(cx + Math.cos(0.62) * i) + (i < 7 ? 1 : 0), Math.round(cy + Math.sin(0.62) * i), 18, M.white);
+  w.box(cx - 2, cy, 17, cx + 2, cy + 2, 19, M.gold);
+  // Racks with fans on top.
+  [[9, 23, 9], [18, 26, 7], [27, 26, 7], [36, 23, 9]].forEach(([x, z, h], i) => {
+    w.box(x - 3, G, z - 3, x + 3, G + h, z + 3, (a, y, c) => (y === G || y === G + h || (Math.abs(a - x) === 3 && Math.abs(c - z) === 3) ? M.steel : i % 2 ? M.rackB : M.rack));
+    for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) {
+      const d = Math.hypot(a, c);
+      if (d > 3.4) continue;
+      w.set(x + a, G + h + 1, z + c, d > 2.6 ? M.copper : d < 0.5 ? M.gold : a * c > 0 || a === 0 ? M.white : M.ink);
+    }
+    w.light(x, G + 5, z + 8, i % 2 ? '#ffb765' : '#5fe6d0', 1.5, 11);
+  });
+  w.box(12, G + 2, 24, 35, G + 2, 24, (x, y, z) => (w.get(x, y, z) ? w.mats[w.get(x, y, z)] : M.copper));
+  w.light(24, G + 24, 26, '#5fe6d0', 2.6, 18);
+  [[23, 35, M.red], [14, 34, M.teal], [34, 34, M.gold]].forEach(([x, z, s]) => person(w, x, G, z, s));
+  [[8, 33], [40, 33]].forEach(([x, z]) => land(x, z) && lamp(w, x, G, z));
+  wood(w, land, top, [[4, 21, 3], [44, 21, 3], [24, 5, 4], [13, 7, 4], [35, 7, 4], [20, 42, 2], [31, 41, 2]]);
   return w;
 }

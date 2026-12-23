@@ -8,7 +8,7 @@ export function Footer() {
       <div className="wrap">
         <div>
           <Logo />
-          <p>Server setups, plugins and maps for Minecraft server owners.</p>
+          <p>Setups, plugins, menus, custom configs and optimizations for Minecraft servers.</p>
         </div>
         <nav aria-label="Products">
           <h2>Products</h2>

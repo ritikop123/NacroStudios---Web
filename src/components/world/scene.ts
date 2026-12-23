@@ -5,7 +5,9 @@ import {
 import type { IslandId, Shot } from '@/content/site';
 import { fragmentShader, vertexShader } from './shader';
 
-const PLACES: Record<IslandId, [number, number, number]> = { setups: [0, 0, 0], plugins: [105, -34, -40], maps: [-40, -80, 70], custom: [-190, -104, -10] };
+const PLACES: Record<IslandId, [number, number, number]> = {
+  setups: [0, 0, 0], plugins: [105, -34, -40], menus: [-40, -80, 70], configs: [-190, -104, -10], optimizations: [-310, -150, -60],
+};
 const IDS = Object.keys(PLACES) as IslandId[];
 const FOV = 30;
 
