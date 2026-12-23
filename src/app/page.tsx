@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import breakthrough from '../../public/pictures/breakthrough.webp';
 import { LicencePreview } from '@/components/LicencePreview';
 import { Story } from '@/components/world/Story';
 import { questions, steps, work } from '@/content/site';
@@ -39,16 +40,19 @@ export default function Home() {
       </section>
 
       <section className="band copper" id="how-it-works">
-        <div className="wrap">
-          <h2>From account to running server</h2>
-          <ol className="steps">
-            {steps.map((step) => (
-              <li key={step.title}>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
+        <div className="wrap start">
+          <div>
+            <h2>From account to running server</h2>
+            <ol className="steps">
+              {steps.map((step) => (
+                <li key={step.title}>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
         </div>
       </section>
 
