@@ -17,14 +17,14 @@ export function Navbar() {
   // Looked up again on every render, so also after logging in or out, which moves to another page.
   const member = useSyncExternalStore(never, readMember, () => undefined);
   const [, role, name] = member?.match(/^([a-z]+)\.?(.*)$/) ?? [];
-  const nameless = Boolean(role && !name);
+  const known = Boolean(role);
   const [, look] = useState(0);
   const close = () => setOpen(false);
 
-  // Logged in before the button showed the username.
+  // Once per visit, as someone may have become an admin, or stopped being one, since they logged in.
   useEffect(() => {
-    if (nameless) renewMember().then(() => look((times) => times + 1), () => {});
-  }, [nameless]);
+    if (known) renewMember().then(() => look((times) => times + 1), () => {});
+  }, [known]);
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +52,7 @@ export function Navbar() {
             {role ? (
               <>
                 <Link href="/client-area" aria-current={path === '/client-area' ? 'page' : undefined} onClick={close}>Client area</Link>
-                {role === 'admin' && <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} onClick={close}>Admin</Link>}
+                {role === 'admin' && <Link className="button quiet" href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} onClick={close}>Admin</Link>}
                 <Link className="button" href="/profile" aria-label={name && `${name}, your profile`} aria-current={path === '/profile' ? 'page' : undefined} onClick={close}>{name || 'Profile'}</Link>
               </>
             ) : (

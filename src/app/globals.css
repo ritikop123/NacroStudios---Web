@@ -46,12 +46,14 @@ img { display: block; max-width: 100%; height: auto; }
 .navbar { position: fixed; inset: 12px 0 auto; z-index: 10; }
 .navbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; padding: 7px 8px 7px 20px; border-radius: 18px; background: #12282b; }
 .logo { display: inline-flex; align-items: center; min-height: 44px; font: 650 22px/1 var(--display); letter-spacing: -.01em; text-decoration: none; }
-.navbar nav, .account { display: flex; align-items: center; gap: 28px; }
+.navbar nav, .account { display: flex; align-items: center; gap: clamp(14px, 4vw - 22px, 28px); white-space: nowrap; }
 .navbar nav a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; text-decoration: none; }
 .navbar nav a:not(.button) { position: relative; transition: color .3s var(--ease); }
 .navbar nav a:not(.button)::after { content: ''; position: absolute; inset: auto 0 6px; height: 2px; background: var(--patina); scale: 0 1; transform-origin: right; transition: scale .45s var(--ease); }
 .navbar nav a:not(.button):hover { color: var(--patina); }
 .navbar nav a:not(.button):hover::after { scale: 1 1; transform-origin: left; }
+.navbar .button.quiet { margin-right: calc(12px - clamp(14px, 4vw - 22px, 28px)); }
+.navbar .button.quiet[aria-current='page'] { color: var(--patina); }
 .menu-button { display: none; min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: #ffffff1f; color: var(--text); font: 600 16px var(--body); cursor: pointer; transition: background-color .35s var(--ease), scale .45s var(--ease); }
 
 /* On the plain pages, what scrolls up is gone before it reaches the navbar. */
@@ -316,6 +318,7 @@ h2 + .change { margin-top: 14px; border-top: 0; }
   .navbar nav a:not(.button)::after { display: none; }
   .navbar nav a:not(.button) { min-height: 48px; font-size: 18px; }
   .account { flex-direction: column; align-items: stretch; gap: 8px; }
+  .navbar .button.quiet { margin-right: 0; }
   .questions { grid-template-columns: minmax(0, 1fr); }
   .breakthrough { width: min(100%, 380px); margin-inline: auto; }
   .footer .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
