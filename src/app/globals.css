@@ -87,6 +87,16 @@ img { display: block; max-width: 100%; height: auto; }
 .band { padding-block: clamp(72px, 9vw, 136px); }
 .copper { background: var(--copper); color: #1d0d05; }
 
+/* Block terrain instead of a straight line where sections meet (scripts/pictures/edges.mjs).
+   Four rows of blocks stand above the line and three thin out below it. */
+:root { --block: 48px; }
+.chapters { padding-bottom: calc(4 * var(--block)); }
+.wall, .copper { position: relative; padding-block: calc(3 * var(--block) + 28px) calc(4 * var(--block) + 56px); }
+.wall::before, .copper::before, .copper::after { content: ''; position: absolute; inset: calc(-4 * var(--block)) 0 auto; height: calc(7 * var(--block)); background: url('../../public/pictures/edge-questions.png') 50% 0 / auto 100% repeat-x; image-rendering: pixelated; pointer-events: none; }
+.copper::before { background-image: url('../../public/pictures/edge-steps.png'); }
+.copper::after { inset: auto 0 calc(-3 * var(--block)); background-image: url('../../public/pictures/edge-footer.png'); }
+main:has(.copper) + .footer { padding-top: calc(3 * var(--block) + 28px); }
+
 .copper { --focus: #1d0d05; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: clamp(36px, 4vw, 60px); }
 .steps li { transition: background-color .45s var(--ease); padding: 30px 30px 44px; border-radius: 24px; background: #1d0d05; color: #ffeadd; }
@@ -234,6 +244,7 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter-text li { font-size: 14.5px; line-height: 1.35; }
 }
 @media (max-width: 700px) {
+  :root { --block: 32px; }
   body { font-size: 16px; }
   .wrap { width: calc(100% - 40px); }
   .navbar nav { inset-inline: 20px; }
