@@ -69,7 +69,7 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text > * { max-width: min(520px, 36vw); }
 .chapter-text > h1 { max-width: min(660px, 42vw); }
 /* The opening picture stands where the islands do, on a soft shadow of its own. */
-.chapter-text > .cutout { position: absolute; right: min(-1.5vw, (1280px - 100vw) * .4); top: 54%; width: min(48vw, 860px); max-width: none; transform: translateY(-50%); }
+.chapter-text > .cutout { position: absolute; right: min(-1.5vw, (1280px - 100vw) * .4); top: 54%; width: min(46vw, 800px); max-width: none; transform: translateY(-50%); }
 .cutout::before { content: ''; position: absolute; inset: 82% 2% -5%; background: radial-gradient(closest-side, #040b0ccc, transparent); }
 .cutout img { position: relative; width: 100%; }
 .chapter-text p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #dbe8e4; }
