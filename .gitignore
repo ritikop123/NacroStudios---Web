@@ -3,6 +3,7 @@ node_modules
 out
 *.tsbuildinfo
 next-env.d.ts
+AGENTS.md
 .env*
 !.env.example
 .DS_Store
