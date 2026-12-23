@@ -45,10 +45,7 @@ img { display: block; max-width: 100%; height: auto; }
 /* Navbar */
 .navbar { position: fixed; inset: 12px 0 auto; z-index: 10; }
 .navbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; padding: 7px 8px 7px 20px; border-radius: 18px; background: #12282bf2; }
-.logo { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font: 650 22px/1 var(--display); letter-spacing: -.01em; text-decoration: none; }
-.logo svg { width: 24px; height: 24px; }
-.logo .post { fill: var(--patina); }
-.logo .bar { fill: var(--copper); }
+.logo { display: inline-flex; align-items: center; min-height: 44px; font: 650 22px/1 var(--display); letter-spacing: -.01em; text-decoration: none; }
 .navbar nav, .account { display: flex; align-items: center; gap: 28px; }
 .navbar nav a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; text-decoration: none; }
 .navbar nav a:not(.button) { position: relative; transition: color .3s var(--ease); }
