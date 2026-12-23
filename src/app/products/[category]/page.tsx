@@ -42,19 +42,19 @@ export default async function CategoryPage({ params }: Props) {
       <section className="listings" data-category={id} aria-label={`All ${title.toLowerCase()}`}>
         <ul className="wrap shelf">
           {products.map((product, i) => (
-            <li className="product" key={product.id} id={product.id}>
+            <li className="product" key={product.id}>
               <Image src={product.image} alt={product.alt} priority={i === 0} sizes="(max-width: 700px) 92vw, 30vw" />
               <div>
-                <h2>{product.name}</h2>
+                <div className="name"><h2>{product.name}</h2><strong>{product.price}</strong></div>
                 <p>{product.text}</p>
                 <ul>
                   {product.points.map((point) => <li key={point}>{point}</li>)}
                 </ul>
                 <p className="works">Works on {product.works}</p>
                 <div className="buy">
-                  <strong>{product.price}</strong>
                   {/* Buying starts with an account. The checkout goes here once there is one. */}
                   <Link className="button" href="/register" aria-label={`${buy}: ${product.name}`}>{buy}</Link>
+                  <Link className="button quiet" href={`/products/${id}/${product.id}`} aria-label={`Explore ${product.name}`}>Explore</Link>
                 </div>
               </div>
             </li>

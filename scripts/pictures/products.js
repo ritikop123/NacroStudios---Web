@@ -139,11 +139,25 @@ const scenes = {
     item(two, rows, { X: '#b05a24', W: '#ffe3c2', Y: '#ff9d5c', H: '#8a3f18', D: '#4a2f1c', B: '#8f5f38', G: '#a3501f' }, 1.75, 1.7);
   },
 };
-const pose = new URLSearchParams(location.search).get('pose');
+// "crates" is the whole scene for the cards; "crates-close" is a wide, closer view for the product's own page.
+const [pose, close] = new URLSearchParams(location.search).get('pose').split('-');
 scenes[pose]();
 
-// The whole scene fills the frame: [width of the view, height of its middle].
-const [view, middle] = { crates: [72, 17], claims: [76, 18], shops: [82, 18], survival: [86, 16], lobby: [88, 14], arena: [88, 17] }[pose];
-const distance = 260, camera = new T.PerspectiveCamera((2 * Math.atan(view * 0.9 / 2 / distance) * 180) / Math.PI, 1 / 0.9, 50, 600);
-camera.position.set(distance * 0.6, middle + distance * 0.46, distance * 0.655); camera.lookAt(0, middle, 0);
-draw({ width: 1200, height: 1080, camera });
+const distance = 260;
+const lens = (height, aspect) => new T.PerspectiveCamera((2 * Math.atan(height / 2 / distance) * 180) / Math.PI, aspect, 50, 600);
+if (close) {
+  // [height of the view, turn around the scene in degrees, tilt in degrees, middle of the view]
+  const [height, turn, tilt, [x, y, z]] = {
+    crates: [34, 22, 30, [2, 17, 0]], claims: [36, 26, 22, [0, 17, 0]], shops: [38, 20, 16, [0, 18, 6]],
+    survival: [44, 24, 20, [0, 19, 0]], lobby: [40, 40, 20, [-2, 17, -2]], arena: [44, 32, 20, [0, 20, 0]],
+  }[pose];
+  const a = (turn * Math.PI) / 180, b = (tilt * Math.PI) / 180, camera = lens(height, 16 / 9);
+  camera.position.set(x + distance * Math.sin(a) * Math.cos(b), y + distance * Math.sin(b), z + distance * Math.cos(a) * Math.cos(b)); camera.lookAt(x, y, z);
+  draw({ width: 1600, height: 900, camera });
+} else {
+  // The whole scene fills the frame: [width of the view, height of its middle].
+  const [view, middle] = { crates: [72, 17], claims: [76, 18], shops: [82, 18], survival: [86, 16], lobby: [88, 14], arena: [88, 17] }[pose];
+  const camera = lens(view * 0.9, 1 / 0.9);
+  camera.position.set(distance * 0.6, middle + distance * 0.46, distance * 0.655); camera.lookAt(0, middle, 0);
+  draw({ width: 1200, height: 1080, camera });
+}
