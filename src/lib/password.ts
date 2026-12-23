@@ -2,7 +2,7 @@ export type Strength = 'short' | 'common' | 'numbers' | 'personal' | 'easy' | 'o
 
 export const PASSWORD_LENGTH = 8;
 export const PASSWORD_MOST = 200;
-export const NAME_LENGTH = 20;
+export const NAME_LENGTH = 12;
 
 // Checked in the browser for quick answers, and again by the server, which decides.
 export const isEmail = (value: string) => value.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

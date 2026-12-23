@@ -28,6 +28,8 @@ export function Navbar() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const [, role, name] = member?.match(/^([a-z]+)\.?(.*)$/) ?? [];
+
   return (
     <header className="navbar" data-open={open}>
       <div className="wrap">
@@ -40,10 +42,10 @@ export function Navbar() {
             <Link key={item.href} href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined} onClick={close}>{item.label}</Link>
           ))}
           <span className="account">
-            {member ? (
+            {role ? (
               <>
-                {member === 'admin' && <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} onClick={close}>Admin</Link>}
-                <Link className="button" href="/account" onClick={close}>My account</Link>
+                {role === 'admin' && <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} onClick={close}>Admin</Link>}
+                <Link className="button" href="/account" aria-label={name && `${name}, my account`} onClick={close}>{name || 'My account'}</Link>
               </>
             ) : (
               <>
