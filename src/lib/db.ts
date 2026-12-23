@@ -16,11 +16,13 @@ async function address(): Promise<string> {
 async function connected<T>(work: (query: Query) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: await address(), connectionTimeoutMillis: 10_000 });
   // Without a listener, a connection that drops between statements would end the whole process.
-  client.on('error', (error) => console.error('Database connection lost:', error.message));
+  let open = true;
+  client.on('error', (error) => open && console.error('Database connection lost:', error.message));
   await client.connect();
   try {
     return await work(async (sql, params) => (await client.query(sql, params)).rows);
   } finally {
+    open = false;
     await client.end().catch(() => {});
   }
 }

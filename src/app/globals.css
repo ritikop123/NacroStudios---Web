@@ -223,6 +223,22 @@ img { display: block; max-width: 100%; height: auto; }
 .next-step .button:hover { background: #3a1c0d; }
 .navbar nav a[aria-current='page'] { color: var(--patina); }
 
+/* My account */
+.area { padding-block: clamp(120px, 17vh, 190px) calc(2 * var(--block) + 72px); }
+.area h1 { font-size: clamp(36px, 4vw, 54px); overflow-wrap: anywhere; }
+.area h1 + p { margin-top: 14px; font-size: 18px; color: #dbe8e4; }
+.area-parts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 40px; }
+.area-parts > section { padding: clamp(20px, 2.4vw, 32px); border-radius: 18px; background: #12282b; }
+.area-parts h2 { font-size: 24px; }
+.area-parts p { margin-top: 12px; color: var(--soft); }
+.area-parts .button { margin-top: 24px; }
+.area-list { margin: 14px 0 0; padding: 0; list-style: none; }
+.area-list > * { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-block: 14px; border-top: 1px solid #ffffff1c; }
+.area-list > :first-child { border-top: 0; }
+.area-list > * > :first-child { flex: 1; }
+.area-list dt, .area-list span { color: var(--soft); }
+.area-list dd { margin: 0; overflow-wrap: anywhere; }
+
 /* Login and register */
 .entry { display: grid; min-height: 100vh; min-height: 100svh; padding-block: clamp(108px, 15vh, 190px) calc(2 * var(--block) + 40px); overflow: clip; background: radial-gradient(ellipse 58% 62% at 74% 56%, #2f6a68, #17393c 48%, var(--night) 82%); }
 .entry .wrap { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 40px; align-items: start; }
@@ -243,6 +259,7 @@ img { display: block; max-width: 100%; height: auto; }
 .secret button { position: absolute; inset: 5px 5px 5px auto; min-width: 70px; border: 0; border-radius: 8px; background: none; color: var(--patina); font: 600 16px var(--body); cursor: pointer; transition: background-color .3s var(--ease); }
 .secret button:hover { background: #ffffff14; }
 .field-error { font-size: 15.5px; line-height: 1.4; color: #ffb3a3; }
+.entry .button[aria-disabled='true'] { opacity: .7; cursor: progress; }
 .entry .button { margin-top: 4px; min-height: 54px; }
 .entry-status:empty { display: none; }
 .entry-status { padding: 14px 16px; border-radius: 12px; background: #1d4a48; line-height: 1.45; }
@@ -357,6 +374,7 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* On phones the keeper stands behind the form, seen from the waist up. */
 @media (max-width: 900px) {
+  .area-parts { grid-template-columns: minmax(0, 1fr); }
   .entry { padding-top: 88px; background: radial-gradient(ellipse 100% 300px at 50% 210px, #2f6a68, #17393c 50%, var(--night) 92%); }
   .entry .wrap { grid-template-columns: minmax(0, 480px); justify-content: center; align-content: start; gap: 0; }
   .keeper { order: -1; justify-self: center; width: min(100%, 350px); height: 246px; margin-top: 0; aspect-ratio: auto; }

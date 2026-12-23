@@ -22,8 +22,15 @@ npm run lint && npm run typecheck
 - `scripts/pictures/products.js` draws the example products: `draw.mjs products 48 <crates|claims|shops|survival|lobby|arena>`. Add `-close` to a name for the wide picture on its own page.
 - `scripts/pictures/edges.mjs` draws the block terrain between the home page sections.
 
-`/login` and `/register` check what is typed, but accounts are not connected yet: `submit` in `src/components/AccountForm.tsx` is where sign-in goes.
+## Accounts
 
+`src/app/actions.ts` registers, logs in and logs out. `src/lib/session.ts` says who is logged in (`getUser`, `requireUser`, `requireAdmin`), and `src/lib/db.ts` runs the queries. Nothing sends email yet, so addresses are not confirmed and there is no "forgot password".
+
+`npm run dev` starts a small database of its own in `.data`, so nothing else has to be installed. Delete that folder to start empty. While it runs, `npm run admin -- name@example.com` makes a registered account an admin there. For the real site, run `bash make-admin.sh name@example.com` in `/root/nacro-setup` on the server.
+
+## Cloudflare
+
+The site is built for Cloudflare Workers with [OpenNext](https://opennext.js.org/cloudflare) and reaches the database through Hyperdrive (`wrangler.jsonc`). `npm run preview` runs that build locally against `npm run dev`'s database, and `npm run deploy` puts it online.
 
 ## Database
 

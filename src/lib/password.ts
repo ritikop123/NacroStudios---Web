@@ -1,6 +1,12 @@
 export type Strength = 'short' | 'common' | 'numbers' | 'personal' | 'easy' | 'okay' | 'good' | 'great';
 
 export const PASSWORD_LENGTH = 8;
+export const PASSWORD_MOST = 200;
+export const NAME_LENGTH = 20;
+
+// Checked in the browser for quick answers, and again by the server, which decides.
+export const isEmail = (value: string) => value.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+export const isUsername = (value: string) => new RegExp(`^[A-Za-z0-9_.-]{3,${NAME_LENGTH}}$`).test(value.trim());
 
 // Guessed first by anyone trying to get in, together with keyboard runs and repeats.
 const WORDS = ['password', 'passwort', 'minecraft', 'creeper', 'herobrine', 'welcome', 'letmein', 'iloveyou', 'football', 'baseball', 'princess', 'sunshine', 'superman', 'pokemon', 'monkey', 'dragon', 'master', 'shadow', 'admin', 'login', 'hello', 'steve', 'server', 'gamer', 'love', 'pass'];

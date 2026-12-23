@@ -2,14 +2,19 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { nav } from '@/content/site';
+import { readMember } from '@/lib/member';
 import { Logo } from './Logo';
+
+const never = () => () => {};
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const path = usePathname();
+  // Looked up again on every render, so also after logging in or out, which moves to another page.
+  const member = useSyncExternalStore(never, readMember, () => undefined);
   const close = () => setOpen(false);
 
   useEffect(() => {
@@ -35,8 +40,17 @@ export function Navbar() {
             <Link key={item.href} href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined} onClick={close}>{item.label}</Link>
           ))}
           <span className="account">
-            <Link href="/login" onClick={close}>Log in</Link>
-            <Link className="button" href="/register" onClick={close}>Create account</Link>
+            {member ? (
+              <>
+                {member === 'admin' && <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} onClick={close}>Admin</Link>}
+                <Link className="button" href="/account" onClick={close}>My account</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" onClick={close}>Log in</Link>
+                <Link className="button" href="/register" onClick={close}>Create account</Link>
+              </>
+            )}
           </span>
         </nav>
       </div>

@@ -8,6 +8,7 @@ export const pages = {
     title: 'Log in',
     text: 'See what you bought, manage your licences and update your server’s IP and port.',
     button: 'Log in',
+    busy: 'Logging in…',
     hello: 'Welcome back! Your chest is right where you left it.',
     other: { ask: 'New to NacroStudios?', label: 'Create an account', href: '/register' },
   },
@@ -15,12 +16,11 @@ export const pages = {
     title: 'Create your account',
     text: 'One login for everything you buy from NacroStudios.',
     button: 'Create account',
+    busy: 'Creating your account…',
     hello: 'Hey! Let’s get you an account.',
     other: { ask: 'Already have an account?', label: 'Log in', href: '/login' },
   },
 } as const;
-
-export const notOpen = 'Everything is filled in correctly, but accounts aren’t open yet. Nothing was sent or saved.';
 
 /** What the character says about the box being filled in. */
 export const says = {
@@ -31,7 +31,7 @@ export const says = {
   newPassword: 'Now a password. Make it a hard one!',
   password: 'Password goes here. I’m not looking!',
   shown: 'Careful, anyone behind you can read that.',
-  done: 'All correct! But accounts aren’t open yet, so I didn’t save anything.',
+  busy: 'Give me a second, I’m checking the list…',
 };
 
 export const strengthSays: Record<Strength, string> = {
@@ -48,10 +48,33 @@ export const strengthSays: Record<Strength, string> = {
 /** Problems found when the button is pressed: `note` shows under the box, `says` is spoken. */
 export const problems = {
   noName: { note: 'Enter a username.', says: 'Wait, you forgot your username!' },
+  badName: { note: 'Use 3 to 20 letters, numbers, dots, dashes or underscores.', says: 'I can’t write that name down. Try 3 to 20 letters and numbers.' },
+  takenName: { note: 'This username is taken. Choose another one.', says: 'Somebody already goes by that name. Got another one?' },
   noEmail: { note: 'Enter your email address.', says: 'Hold on, the email box is empty!' },
   badEmail: { note: 'Enter a full email address, like name@example.com.', says: 'That email doesn’t look right. It should be like name@example.com.' },
+  takenEmail: { note: 'There is already an account with this email address. Log in instead.', says: 'Wait, I know that email! You already have an account.' },
   noPassword: { note: 'Enter your password.', says: 'You can’t get in without a password!' },
   noNewPassword: { note: 'Choose a password.', says: 'No password? Anyone could open your chest!' },
   shortPassword: { note: 'Use at least 8 characters.', says: 'That password is too short. I need at least 8 characters.' },
+  longPassword: { note: 'Use at most 200 characters.', says: 'Whoa, that password is longer than my chest is deep!' },
+  wrongLogin: { note: 'This email address and password don’t match an account.', says: 'Hmm, that email and password don’t fit together.' },
+  tooMany: { note: 'Too many tries. Wait a while, then try again.', says: 'Slow down! Too many tries. Take a break and come back later.' },
+  closed: { note: 'This account is closed.', says: 'This account has been closed.' },
+  failed: { note: 'Something went wrong on our side. Try again in a moment.', says: 'Oops, that one’s on us. Try again in a moment.' },
 };
-export type Problem = (typeof problems)[keyof typeof problems];
+export type ProblemName = keyof typeof problems;
+export type Problem = (typeof problems)[ProblemName];
+
+/** The page behind the login. */
+export const area = {
+  hello: (name: string) => `Hi, ${name}`,
+  text: 'Everything you buy from NacroStudios shows up here.',
+  bought: 'Your purchases',
+  empty: 'You haven’t bought anything yet.',
+  shop: 'View products',
+  details: 'Your details',
+  name: 'Username',
+  email: 'Email address',
+  since: 'Member since',
+  logout: 'Log out',
+};
