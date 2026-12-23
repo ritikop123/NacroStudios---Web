@@ -71,10 +71,6 @@ export async function startWorld({ canvas, chapters, shots, still, base, onReady
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // Leave room for the words: beside the island on wide screens, below it on narrow ones.
-    const wide = width > 900;
-    camera.setViewOffset(width, height, wide ? -width * 0.2 : 0, wide ? 0 : height * 0.2, width, height);
-    camera.updateProjectionMatrix();
     if (still) requestAnimationFrame(() => draw(performance.now()));
   };
 
@@ -95,6 +91,9 @@ export async function startWorld({ canvas, chapters, shots, still, base, onReady
     const sway = still ? 0 : Math.sin(now / 4200) * 0.035;
     const turn = mix(a.turn, b.turn, t) + sway + (still ? 0 : (goal + rest) * 0.06), tilt = mix(a.tilt, b.tilt, t);
     const fit = width > 900 ? Math.max(1, 1.55 / camera.aspect) : Math.max(1, 0.86 / camera.aspect);
+    // Leave room for the words: beside the island on wide screens, below it on narrow ones.
+    if (width > 900) camera.setViewOffset(width, height, -width * mix(a.shift ?? 0.2, b.shift ?? 0.2, t), 0, width, height);
+    else camera.setViewOffset(width, height, 0, height * 0.2, width, height);
     const travel = a.island === b.island ? 0 : Math.sin(t * Math.PI) * 55;
     const distance = mix(a.distance, b.distance, t) * fit + travel;
     target.set(mix(pa[0], pb[0], t) + 24, mix(pa[1] + a.height, pb[1] + b.height, t), mix(pa[2], pb[2], t) + 24);

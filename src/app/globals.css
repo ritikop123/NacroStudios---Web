@@ -69,6 +69,12 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text ul { display: grid; gap: 10px; }
 .chapter-text li { display: flex; gap: 12px; }
 .chapter-text li::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 9px; background: var(--copper); }
+/* Server software: a column at the window's right side, or a row under the words on small screens. */
+.chapter-text > .software { position: absolute; right: min(0px, (1440px - 100vw) * .3); top: 50%; display: grid; gap: 14px; transform: translateY(calc(-50% + 40px)); }
+.software a { display: grid; justify-items: center; gap: 8px; width: 116px; padding: 16px 10px 12px; border-radius: 18px; background: #12282be6; font-weight: 600; text-decoration: none; transition: background-color .15s; }
+.software a:hover { background: #21413f; }
+.software img { width: 56px; height: 56px; object-fit: contain; }
+.chapter-text .software p { font-size: 16px; text-align: center; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
 /* Without WebGL each chapter shows its own picture. */
 .story[data-mode='still'] .stage { display: none; }
@@ -181,6 +187,10 @@ details p { max-width: 62ch; padding-bottom: 24px; color: var(--soft); }
   .chapter-text { align-content: end; gap: 14px; width: 100%; padding: 0; }
   .chapter-text > *, .chapter-text > h1 { max-width: 620px; margin-inline: 24px; position: relative; }
   .chapter-text > :last-child { margin-bottom: max(32px, env(safe-area-inset-bottom)); }
+  .chapter-text > .software { position: relative; right: auto; top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; transform: none; }
+  .chapter-text .software p { flex-basis: 100%; text-align: left; }
+  .software a { grid-auto-flow: column; align-items: center; width: auto; min-height: 48px; padding: 8px 14px 8px 10px; border-radius: 14px; }
+  .software img { width: 28px; height: 28px; }
   .chapter-text::before { content: ''; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, var(--night) 34%); }
   .chapter-picture { object-position: 76% 0; }
   .story[data-mode='still'] .chapter-picture { height: 60%; }

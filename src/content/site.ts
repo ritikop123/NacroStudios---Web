@@ -6,6 +6,9 @@ import menus from '../../public/pictures/menus.webp';
 import optimizations from '../../public/pictures/optimizations.webp';
 import plugins from '../../public/pictures/plugins.webp';
 import setups from '../../public/pictures/setups.webp';
+import folia from '../../public/software/folia.svg';
+import paper from '../../public/software/paper.svg';
+import purpur from '../../public/software/purpur.svg';
 import workConfigs from '../../public/work/sample-configs.webp';
 import workMenus from '../../public/work/sample-menus.webp';
 import workOptimizations from '../../public/work/sample-optimizations.webp';
@@ -20,9 +23,14 @@ export const nav = [
 ];
 
 export type IslandId = 'setups' | 'plugins' | 'menus' | 'configs' | 'optimizations';
-/** Where the camera rests for a chapter. Angles are in radians; `height` is the block it looks at. */
-export type Shot = { island: IslandId; turn: number; tilt: number; distance: number; height: number };
-export type Chapter = { id: string; title: string; text: string; points?: string[]; picture: StaticImageData; shot: Shot };
+/** Where the camera rests for a chapter. Angles are in radians; `height` is the block it looks at,
+ *  and `shift` moves the island right by a share of the window (0.2 if left out). */
+export type Shot = { island: IslandId; turn: number; tilt: number; distance: number; height: number; shift?: number };
+/** Server software shown beside a chapter. The logos belong to their projects and must stay unchanged. */
+export type Software = { name: string; href: string; logo: StaticImageData };
+export type Chapter = {
+  id: string; title: string; text: string; points?: string[]; software?: Software[]; picture: StaticImageData; shot: Shot;
+};
 
 export const chapters: Chapter[] = [
   {
@@ -40,7 +48,12 @@ export const chapters: Chapter[] = [
     id: 'plugins', title: 'Plugins',
     text: 'Add new features to the server you already run.',
     points: ['Each plugin has its own licence', 'The licence is tied to your server’s IP and port'],
-    picture: plugins, shot: { island: 'plugins', turn: 0.75, tilt: 0.28, distance: 122, height: 40 },
+    software: [
+      { name: 'Paper', href: 'https://papermc.io/software/paper', logo: paper },
+      { name: 'Purpur', href: 'https://purpurmc.org', logo: purpur },
+      { name: 'Folia', href: 'https://papermc.io/software/folia', logo: folia },
+    ],
+    picture: plugins, shot: { island: 'plugins', turn: 0.75, tilt: 0.28, distance: 132, height: 40, shift: 0.13 },
   },
   {
     id: 'menus', title: 'Menus',

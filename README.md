@@ -20,3 +20,5 @@ npm run lint && npm run typecheck
 To add real pictures to "Our work", put them in `public/work` and edit `work` in `src/content/site.ts`. The pictures there now are samples and are labelled as such.
 
 `/login` and `/register` are linked but not built yet, and the licence screen on the home page is a preview that runs on sample data.
+
+`public/software` holds the Paper, Purpur and Folia logos, taken from papermc.io and purpurmc.org. They belong to those projects: keep them unchanged ([Paper logo rules](https://docs.papermc.io/misc/assets/)).
