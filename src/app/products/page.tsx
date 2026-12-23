@@ -10,12 +10,12 @@ function Item({ product, sizes }: { product: Product; sizes: string }) {
     <li className="product">
       <Image src={product.image} alt={product.alt} sizes={sizes} />
       <div>
-        <h3>{product.name} {product.sample && <span className="sample">Sample</span>}</h3>
+        <h3>{product.name}</h3>
         <p>{product.text}</p>
         <ul>
           {product.points.map((point) => <li key={point}>{point}</li>)}
         </ul>
-        <p className="price">{product.price ?? 'Price not set yet'}</p>
+        {product.price && <p className="price">{product.price}</p>}
       </div>
     </li>
   );
@@ -42,11 +42,12 @@ export default function Products() {
         </div>
       </section>
 
-      {categories.map(({ id, title, intro, products }) => (
+      {categories.map(({ id, title, intro, example, products }) => (
         <section className="catalogue-section" id={id} key={id}>
           <div className="wrap">
             <h2>{title}</h2>
             <p className="intro">{intro}</p>
+            {example && <p className="intro example">{example}</p>}
             <ul className={id === 'plugins' ? 'shelf' : 'showcase'}>
               {products.map((product) => (
                 <Item key={product.id} product={product} sizes={id === 'plugins' ? '(max-width: 700px) 92vw, (max-width: 900px) 46vw, 30vw' : '(max-width: 900px) 92vw, 54vw'} />

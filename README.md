@@ -12,13 +12,13 @@ npm run lint && npm run typecheck
 ```
 
 - `src/content/site.ts` holds the home page wording, product points and questions.
-- `src/content/products.ts` lists what is on `/products`. The products there are samples: replace them, set `price`, and remove `sample`.
+- `src/content/products.ts` lists what is on `/products`. The products there are examples: replace them, set `price`, and remove each category's `example` line.
 - `src/app/globals.css` holds the colours, type and layout.
 - `src/components/Story.tsx` lays out the opening and the product sections.
 - `public/pictures` holds the cutout pictures of the chapters.
 - `src/components/AccountForm.tsx` is the login and register page; its wording, including everything the character says, is in `src/content/account.ts`. `src/lib/password.ts` judges how strong a password is.
 - `scripts/pictures/desk.js` and `servers.js` are the 3D scenes behind the Server setups and Optimizations pictures. `node scripts/pictures/draw.mjs <desk|servers>` redraws one. `keeper.js` is the login and register character, drawn once per pose: `draw.mjs keeper 48 <wave|point|hide|peek|cheer>`.
-- `scripts/pictures/products.js` draws the sample products: `draw.mjs products 48 <crates|claims|shops|survival|lobby|arena>`.
+- `scripts/pictures/products.js` draws the example products: `draw.mjs products 48 <crates|claims|shops|survival|lobby|arena>`.
 - `scripts/pictures/edges.mjs` draws the block terrain between the home page sections.
 
 `/login` and `/register` check what is typed, but accounts are not connected yet: `submit` in `src/components/AccountForm.tsx` is where sign-in goes.
