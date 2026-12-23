@@ -2,32 +2,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import breakthrough from '../../public/pictures/breakthrough.webp';
 import { Questions } from '@/components/Questions';
-import { Story } from '@/components/world/Story';
-import { questions, steps, work } from '@/content/site';
+import { Story } from '@/components/Story';
+import { questions, steps } from '@/content/site';
 
 export default function Home() {
   return (
     <>
       <Story />
-
-      <section className="work" id="our-work">
-        <div className="work-stage">
-          <div className="wrap">
-            <h2>Our work</h2>
-          </div>
-          <ul className="work-track" tabIndex={0} aria-label="Our work">
-            {work.map((item) => (
-              <li key={item.title}>
-                <figure>
-                  <Image src={item.picture} alt="" sizes="(max-width: 900px) 84vw, 62vw" />
-                  {item.sample && <span className="sample">Sample picture</span>}
-                  <figcaption><strong>{item.title}</strong> {item.text}</figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
 
       <section className="band copper" id="how-it-works">
         <div className="wrap">

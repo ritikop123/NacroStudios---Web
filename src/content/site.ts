@@ -1,45 +1,31 @@
 // All the words on the home page live here, so they can be edited without touching layout.
 import type { StaticImageData } from 'next/image';
-import configs from '../../public/pictures/configs.webp';
 import characters from '../../public/pictures/characters.webp';
 import commandBlock from '../../public/pictures/command-block.webp';
 import desk from '../../public/pictures/desk.webp';
 import menuPanel from '../../public/pictures/menu-panel.webp';
 import servers from '../../public/pictures/servers.webp';
 import steve from '../../public/pictures/steve.webp';
-import workConfigs from '../../public/work/sample-configs.webp';
-import workMenus from '../../public/work/sample-menus.webp';
-import workOptimizations from '../../public/work/sample-optimizations.webp';
-import workPlugins from '../../public/work/sample-plugins.webp';
-import workSetups from '../../public/work/sample-setups.webp';
 
 export const nav = [
   { label: 'Products', href: '/#server-setups' },
-  { label: 'Our work', href: '/#our-work' },
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'Questions', href: '/#questions' },
 ];
 
-export type IslandId = 'setups' | 'plugins' | 'menus' | 'configs' | 'optimizations';
-/** Where the camera rests for a chapter. Angles are in radians; `height` is the block it looks at,
- *  and `shift` moves the island right by a share of the window (0.2 if left out). */
-export type Shot = { island: IslandId; turn: number; tilt: number; distance: number; height: number; shift?: number };
 /** What the buyer gets: a short name, then one sentence that explains it. */
 export type Point = { title: string; text: string };
 export type Chapter = {
-  id: string; title: string; text: string; points?: Point[]; shot: Shot;
-  /** Shown when the browser can't draw the 3D island. */
-  picture?: StaticImageData;
-  /** Shown in place of a 3D island. `floating` hovers beside the main picture; `panel` tilts a flat one. */
-  cutout?: { image: StaticImageData; alt: string; floating?: StaticImageData; panel?: boolean };
+  id: string; title: string; text: string; points?: Point[];
+  /** The picture beside the words. `floating` hovers beside the main picture; `panel` tilts a flat one. */
+  cutout: { image: StaticImageData; alt: string; floating?: StaticImageData; panel?: boolean };
 };
 
 export const chapters: Chapter[] = [
   {
     id: 'intro', title: 'We build Minecraft servers people remember',
-    text: 'Server setups, plugins, menus, custom configs and optimizations from NacroStudios. Scroll to watch them come together.',
+    text: 'Server setups, plugins, menus and optimizations from NacroStudios. Scroll down to see what you get with each one.',
     cutout: { image: characters, alt: 'Alex, Steve, a wolf and a creeper walking forward' },
-    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'server-setups', title: 'Server setups',
@@ -51,7 +37,6 @@ export const chapters: Chapter[] = [
       { title: 'Yours to edit', text: 'Change the names, builds and settings whenever you like.' },
     ],
     cutout: { image: desk, alt: 'A blocky builder at a desk, pointing at a monitor that shows four views of a Minecraft server' },
-    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'plugins', title: 'Plugins',
@@ -63,7 +48,6 @@ export const chapters: Chapter[] = [
       { title: 'Locked to your server', text: 'It runs on the IP and port you set. Moving host? Just change them.' },
     ],
     cutout: { image: steve, alt: 'Steve reading a scroll of code beside a glowing command block', floating: commandBlock },
-    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'menus', title: 'Menus',
@@ -75,18 +59,6 @@ export const chapters: Chapter[] = [
       { title: 'Easy to update', text: 'Move buttons, change prices and edit the text in a config file.' },
     ],
     cutout: { image: menuPanel, alt: 'A server menu with buttons for the main world, store, quests, recipes, travel, rewards, friends, ender chest and pets', panel: true },
-    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
-  },
-  {
-    id: 'custom-configs', title: 'Custom configs',
-    text: 'Keep the plugins you already use. We write their settings around the way your server plays.',
-    points: [
-      { title: 'Written for your server', text: 'Settings are based on your game mode, your ranks and how your players earn and spend.' },
-      { title: 'Plugins that get along', text: 'We line up the settings so your plugins don’t clash with each other.' },
-      { title: 'One style everywhere', text: 'Chat, scoreboard, tab list and messages all use the same look.' },
-      { title: 'Clear to read', text: 'Notes beside the main options help you change them later.' },
-    ],
-    picture: configs, shot: { island: 'configs', turn: -0.45, tilt: 0.34, distance: 122, height: 38 },
   },
   {
     id: 'optimizations', title: 'Optimizations',
@@ -98,21 +70,7 @@ export const chapters: Chapter[] = [
       { title: 'Your gameplay stays', text: 'We ask you before changing anything your players would notice.' },
     ],
     cutout: { image: servers, alt: 'A monitor showing server TPS climbing to 20, a stack of servers, a diamond sword and a grass block' },
-    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
-];
-
-/**
- * The "Our work" gallery. Put real screenshots in public/work, import them here,
- * and remove `sample` so the "Sample picture" label goes away.
- */
-export type Work = { title: string; text: string; picture: StaticImageData; sample?: boolean };
-export const work: Work[] = [
-  { title: 'Spawn town', text: 'Server setup', picture: workSetups, sample: true },
-  { title: 'Machine core', text: 'Plugin', picture: workPlugins, sample: true },
-  { title: 'Chest shop', text: 'Menu', picture: workMenus, sample: true },
-  { title: 'Control desk', text: 'Custom config', picture: workConfigs, sample: true },
-  { title: 'Full speed', text: 'Optimization', picture: workOptimizations, sample: true },
 ];
 
 export const steps = [

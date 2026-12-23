@@ -8,7 +8,7 @@ import { SmoothScroll } from '@/components/SmoothScroll';
 
 export const metadata: Metadata = {
   title: { default: 'NacroStudios | Minecraft server setups, plugins and menus', template: '%s | NacroStudios' },
-  description: 'Minecraft server setups, plugins, menus, custom configs and optimizations from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
+  description: 'Minecraft server setups, plugins, menus and optimizations from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
 };
 
 export const viewport: Viewport = { themeColor: '#0d1b1d' };

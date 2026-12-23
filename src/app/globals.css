@@ -60,15 +60,13 @@ img { display: block; max-width: 100%; height: auto; }
 /* Story: a fixed stage with chapters scrolling over it. */
 .story { position: relative; background: var(--night); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: radial-gradient(ellipse 58% 62% at 69% 56%, #2f6a68, #17393c 48%, var(--night) 82%); }
-.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .chapters { position: relative; overflow-x: clip; margin-top: -100vh; margin-top: -100lvh; }
 .chapter { height: 230vh; scroll-margin-top: -100px; }
 .chapter:first-child { height: 150vh; }
-.chapter-picture { display: none; }
 .chapter-text { position: sticky; top: 0; display: grid; align-content: center; justify-items: start; gap: 22px; width: min(1280px, 100% - 48px); min-height: 100vh; min-height: 100svh; margin-inline: auto; padding-top: 80px; }
 .chapter-text > * { max-width: min(520px, 36vw); }
 .chapter-text > h1 { max-width: min(660px, 42vw); }
-/* The opening picture stands where the islands do, on a soft shadow of its own. */
+/* The opening picture stands beside the words, on a soft shadow of its own. */
 .chapter-text > .cutout { position: absolute; right: min(-1.5vw, (1280px - 100vw) * .4); top: 54%; width: min(46vw, 800px); max-width: none; transform: translateY(-50%); }
 .cutout::before { content: ''; position: absolute; inset: 82% 2% -5%; background: radial-gradient(closest-side, #040b0ccc, transparent); }
 .cutout img { position: relative; width: 100%; }
@@ -87,33 +85,6 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text li strong { display: block; font-size: 18px; color: var(--text); }
 .chapter-text li::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 9px; background: var(--copper); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-/* Without WebGL each chapter shows its own picture. */
-.story[data-mode='still'] .stage { display: none; }
-.story[data-mode='still'] .chapters { margin-top: 0; }
-.story[data-mode='still'] .chapter { position: relative; height: auto; overflow: hidden; }
-.story[data-mode='still'] .chapter-picture { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-
-/* Our work: a row to swipe, driven by the page scroll where the browser supports it. */
-.work { padding-block: 96px; background: var(--deep); }
-.work h2 { margin-bottom: 36px; }
-.work-track { display: flex; gap: 24px; padding-inline: max(24px, 50vw - 640px); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(24px, 50vw - 640px); scrollbar-color: var(--line) transparent; padding-bottom: 16px; }
-.work-track li { flex: 0 0 min(62vw, 1000px); scroll-snap-align: start; }
-.work figure { position: relative; }
-.work figure > img { transition: scale .9s var(--ease); }
-.work img { width: 100%; aspect-ratio: 16 / 9; max-height: 60vh; object-fit: cover; border-radius: 20px; }
-.work figcaption { margin-top: 16px; color: var(--soft); }
-.work figcaption strong { margin-right: 10px; font: 600 22px var(--display); color: var(--text); }
-.sample { position: absolute; top: 16px; left: 16px; padding: 6px 14px; border-radius: 9px; background: var(--ink); font-size: 14px; font-weight: 500; }
-
-@supports (animation-timeline: view()) {
-  @media (min-width: 901px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-    .work { height: 320vh; padding: 0; view-timeline: --work; }
-    .work-stage { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; padding-top: 72px; overflow: clip; }
-    .work-track { width: max-content; overflow: visible; animation: slide linear both; animation-timeline: --work; animation-range: contain; }
-    .work-track li { flex-basis: min(62vw, 1000px, 106vh); width: min(62vw, 1000px, 106vh); }
-  }
-}
-@keyframes slide { to { transform: translateX(calc(100vw - 100%)); } }
 
 /* Sections */
 .band { padding-block: clamp(72px, 9vw, 136px); }
@@ -172,7 +143,6 @@ img { display: block; max-width: 100%; height: auto; }
 
 @media (max-width: 900px) {
   .stage { background: radial-gradient(ellipse 90% 40% at 50% 34%, #2f6a68, #17393c 50%, var(--night) 90%); }
-  /* The words sit on a dark ground so they stay readable over the island. */
   .chapter-text { align-content: end; gap: 14px; width: 100%; padding: 0; }
   .chapter-text > *, .chapter-text > h1 { max-width: 620px; margin-inline: 24px; position: relative; }
   .chapter-text { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
@@ -188,11 +158,6 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter-text:has(ul) { --room: (100svh - 560px); }
   .chapter-text:has(ul) > .cutout:not(.panel, :has(.floating)) { width: clamp(120px, var(--room) * 1.34, min(100% - 32px, 560px)); }
   .chapter-text .button { padding-inline: clamp(12px, 7vw - 11px, 24px); font-size: clamp(15px, 4.1vw, 17px); }
-  .chapter-text::before { content: ''; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, var(--night) 34%); }
-  .chapter-text:has(.cutout)::before { display: none; }
-  .chapter-picture { object-position: 76% 0; }
-  .story[data-mode='still'] .chapter-picture { height: 48%; }
-  .work-track li { flex-basis: 84vw; }
 }
 
 @media (max-width: 900px) and (max-height: 740px) {
@@ -228,9 +193,9 @@ img { display: block; max-width: 100%; height: auto; }
   .panel img { animation: sway 9s ease-in-out infinite; }
 
   @supports (animation-timeline: view()) {
-    .story:not([data-mode='still']) .chapter { view-timeline: --chapter; }
-    .story:not([data-mode='still']) .chapter-text { animation: pass linear both; animation-timeline: --chapter; animation-range: cover; }
-    .story:not([data-mode='still']) .chapter:first-child .chapter-text { animation-name: depart; }
+    .story .chapter { view-timeline: --chapter; }
+    .story .chapter-text { animation: pass linear both; animation-timeline: --chapter; animation-range: cover; }
+    .story .chapter:first-child .chapter-text { animation-name: depart; }
     .band h2, .steps li, .breakthrough, .question { animation: rise var(--ease) both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     .steps li:nth-child(2) { animation-range: entry 10% entry 110%; }
     .steps li:nth-child(3) { animation-range: entry 20% entry 130%; }
