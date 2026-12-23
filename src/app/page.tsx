@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import breakthrough from '../../public/pictures/breakthrough.webp';
+import { Questions } from '@/components/Questions';
 import { Story } from '@/components/world/Story';
 import { questions, steps, work } from '@/content/site';
 
@@ -47,12 +48,7 @@ export default function Home() {
           <h2>Questions about buying and licences</h2>
           <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
           <div>
-            {questions.map(({ q, a }, i) => (
-              <details key={q} open={i === 0}>
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
+            <Questions items={questions} />
             <Link className="button" href="/register" prefetch={false}>Create account</Link>
           </div>
         </div>

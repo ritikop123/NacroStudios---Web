@@ -4,6 +4,7 @@ import '@fontsource-variable/onest';
 import './globals.css';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
+import { SmoothScroll } from '@/components/SmoothScroll';
 
 export const metadata: Metadata = {
   title: { default: 'NacroStudios | Minecraft server setups, plugins and menus', template: '%s | NacroStudios' },
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <a className="skip" href="#main">Skip to content</a>
+        <SmoothScroll />
         <Navbar />
         <main id="main">{children}</main>
         <Footer />
