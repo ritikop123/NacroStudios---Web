@@ -8,4 +8,4 @@ const client = new pg.Client({ connectionString: process.env.DATABASE_URL ?? `po
 await client.connect();
 const { rows } = await client.query(`update users set role = 'admin' where lower(email) = lower($1) returning username`, [email]);
 await client.end();
-console.log(rows.length ? `${rows[0].username} is an admin now. Log out and in again to see the Admin link.` : `No account uses ${email}. Register first.`);
+console.log(rows.length ? `${rows[0].username} is an admin now. Refresh the website to see the Admin button.` : `No account uses ${email}. Register first.`);

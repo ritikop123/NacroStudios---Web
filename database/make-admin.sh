@@ -8,4 +8,4 @@ port="$(pg_lsclusters -h | awk '$2 == "nacro" {print $3}')"
 cd /
 name="$(runuser -u postgres -- psql -qXAt -v ON_ERROR_STOP=1 -v email="$1" -p "$port" -d nacro \
   <<<"update users set role = 'admin' where lower(email) = lower(:'email') returning username;")"
-if [ -n "$name" ]; then echo "$name is an admin now. Log out and in again to see the Admin link."; else echo "No account uses $1. Register on the website first."; exit 1; fi
+if [ -n "$name" ]; then echo "$name is an admin now. Refresh the website to see the Admin button."; else echo "No account uses $1. Register on the website first."; exit 1; fi

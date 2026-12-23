@@ -54,10 +54,13 @@ export async function startSession(user: Pick<User, 'id' | 'role' | 'username'>)
   jar.set(MEMBER_COOKIE, hint(user), shared);
 }
 
-/** Tells the navbar again who is logged in, for browsers that logged in before it showed the username. */
+/** Tells the navbar again who is logged in, such as after someone became an admin. */
 export async function renewHint() {
   const user = await getUser();
-  (await cookies()).set(MEMBER_COOKIE, user ? hint(user) : '', user ? shared : { path: '/', maxAge: 0 });
+  const jar = await cookies();
+  // Setting a cookie makes the browser load the page's contents again, so only when something changed.
+  if (jar.get(MEMBER_COOKIE)?.value === (user ? hint(user) : undefined)) return;
+  jar.set(MEMBER_COOKIE, user ? hint(user) : '', user ? shared : { path: '/', maxAge: 0 });
 }
 
 export async function endSession() {
