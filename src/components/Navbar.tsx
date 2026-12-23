@@ -51,8 +51,9 @@ export function Navbar() {
           <span className="account">
             {role ? (
               <>
+                <Link href="/client-area" aria-current={path === '/client-area' ? 'page' : undefined} onClick={close}>Client area</Link>
                 {role === 'admin' && <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined} onClick={close}>Admin</Link>}
-                <Link className="button" href="/account" aria-label={name && `${name}, my account`} onClick={close}>{name || 'My account'}</Link>
+                <Link className="button" href="/profile" aria-label={name && `${name}, your profile`} aria-current={path === '/profile' ? 'page' : undefined} onClick={close}>{name || 'Profile'}</Link>
               </>
             ) : (
               <>

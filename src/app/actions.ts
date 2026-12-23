@@ -54,7 +54,7 @@ export async function register(typed: { name: string; email: string; password: s
     console.error('Register failed:', error);
     return { problem: 'failed' };
   }
-  redirect('/account');
+  redirect('/client-area');
 }
 
 export async function login(typed: { email: string; password: string }): Promise<Refusal> {
@@ -80,7 +80,7 @@ export async function login(typed: { email: string; password: string }): Promise
     console.error('Login failed:', error);
     return { problem: 'failed' };
   }
-  redirect('/account');
+  redirect('/client-area');
 }
 
 export async function logout() {
