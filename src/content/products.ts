@@ -28,17 +28,17 @@ export const categories: Category[] = [
       {
         id: 'crates', name: 'Crates', text: 'Players open chests with keys and win rewards.', sample: true, image: crates,
         alt: 'An open treasure chest full of gold and gems, with a golden key in front',
-        points: ['Keys to give out or sell', 'Your own rewards and chances', 'An opening animation'],
+        points: ['Keys to give out or sell', 'Your own rewards and chances', 'An opening animation', 'See the prizes before opening'],
       },
       {
         id: 'claims', name: 'Land claims', text: 'Players protect what they build from everyone else.', sample: true, image: claims,
         alt: 'A small fenced home on a grass block, with a flag flying beside it',
-        points: ['Claim land in a few clicks', 'Share a claim with friends', 'Limits for each rank'],
+        points: ['Claim land in a few clicks', 'Share a claim with friends', 'Limits for each rank', 'Visible borders around a claim'],
       },
       {
         id: 'shops', name: 'Player shops', text: 'Players set up shops and trade with each other.', sample: true, image: shops,
         alt: 'A market stall with a striped awning and goods on the counter',
-        points: ['Buy and sell from a menu', 'Works while the owner is away', 'Taxes and limits you set'],
+        points: ['Buy and sell from a menu', 'Works while the owner is away', 'Taxes and limits you set', 'A list of every shop to browse'],
       },
     ],
   },
