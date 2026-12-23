@@ -60,8 +60,7 @@ img { display: block; max-width: 100%; height: auto; }
 /* Story: a fixed stage with chapters scrolling over it. */
 .story { position: relative; background: var(--night); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: radial-gradient(ellipse 58% 62% at 69% 56%, #2f6a68, #17393c 48%, var(--night) 82%); }
-.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s var(--ease); }
-.story[data-mode='live'] canvas { opacity: 1; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .chapters { position: relative; margin-top: -100vh; margin-top: -100lvh; }
 .chapter { height: 230vh; scroll-margin-top: -100px; }
 .chapter:first-child { height: 150vh; }
@@ -69,6 +68,10 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text { position: sticky; top: 0; display: grid; align-content: center; justify-items: start; gap: 22px; width: min(1280px, 100% - 48px); min-height: 100vh; min-height: 100svh; margin-inline: auto; padding-top: 80px; }
 .chapter-text > * { max-width: min(520px, 36vw); }
 .chapter-text > h1 { max-width: min(660px, 42vw); }
+/* The opening picture stands where the islands do, on a soft shadow of its own. */
+.chapter-text > .cutout { position: absolute; right: min(-1.5vw, (1280px - 100vw) * .4); top: 54%; width: min(48vw, 860px); max-width: none; transform: translateY(-50%); }
+.cutout::before { content: ''; position: absolute; inset: 82% 2% -5%; background: radial-gradient(closest-side, #040b0ccc, transparent); }
+.cutout img { position: relative; width: 100%; }
 .chapter-text p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #dbe8e4; }
 .chapter-text ul { display: grid; gap: 10px; }
 .chapter-text li { display: flex; gap: 12px; }
@@ -169,7 +172,9 @@ img { display: block; max-width: 100%; height: auto; }
   /* The words sit on a dark ground so they stay readable over the island. */
   .chapter-text { align-content: end; gap: 14px; width: 100%; padding: 0; }
   .chapter-text > *, .chapter-text > h1 { max-width: 620px; margin-inline: 24px; position: relative; }
-  .chapter-text > :last-child { margin-bottom: max(32px, env(safe-area-inset-bottom)); }
+  .chapter-text { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+  .chapter-text > .cutout { position: relative; right: auto; top: auto; order: -1; width: clamp(180px, (100svh - 490px) * 1.33, min(100% - 32px, 560px)); margin-inline: auto; transform: none; }
+  .chapter-text .button { padding-inline: clamp(12px, 7vw - 11px, 24px); font-size: clamp(15px, 4.1vw, 17px); }
   .chapter-text > .software { position: relative; right: auto; top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; transform: none; }
   .chapter-text .software p { flex-basis: 100%; text-align: left; }
   .software a { grid-auto-flow: column; align-items: center; width: auto; min-height: 48px; padding: 8px 14px 8px 10px; border-radius: 14px; }
@@ -199,6 +204,7 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter:first-child .chapter-text > * { animation: arrive 1s var(--ease) backwards; }
   .chapter:first-child .chapter-text > :nth-child(2) { animation-delay: .12s; }
   .chapter:first-child .chapter-text > :nth-child(3) { animation-delay: .24s; }
+  .chapter:first-child .chapter-text > .cutout { animation-duration: 1.4s; animation-delay: .2s; }
 
   @supports (animation-timeline: view()) {
     .story:not([data-mode='still']) .chapter { view-timeline: --chapter; }

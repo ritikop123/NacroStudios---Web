@@ -100,12 +100,13 @@ export async function startWorld({ canvas, chapters, shots, still, base, onReady
     camera.position.set(target.x + Math.sin(turn) * Math.cos(tilt) * distance, target.y + Math.sin(tilt) * distance, target.z + Math.cos(turn) * Math.cos(tilt) * distance);
     camera.lookAt(target);
 
-    // The first island assembles on load. The others assemble while their chapter is on screen.
+    // The opening has its own picture, so the islands only appear once the visitor scrolls on.
+    canvas.style.opacity = String(ease(clamp(shown * 1.5 - 0.25)));
+    // Each island assembles while its chapter is on screen.
     for (const id of IDS) {
       if (!builds[id]) continue;
       if (still) { builds[id].value = 1; continue; }
-      if (id === shots[0].island) { builds[id].value = ease(clamp((now - born) / 2600)); continue; }
-      const { top, height: h } = tops[shots.findIndex((shot) => shot.island === id)];
+      const { top, height: h } = tops[shots.findLastIndex((shot) => shot.island === id)];
       const wanted = clamp((vh * 0.45 - top) / (vh * 0.45 + (h - vh) * 0.75));
       builds[id].value = mix(builds[id].value, wanted, 1 - Math.exp(-dt * 6));
     }

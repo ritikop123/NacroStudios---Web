@@ -1,7 +1,7 @@
 // All the words on the home page live here, so they can be edited without touching layout.
 import type { StaticImageData } from 'next/image';
 import configs from '../../public/pictures/configs.webp';
-import intro from '../../public/pictures/intro.webp';
+import characters from '../../public/pictures/characters.webp';
 import menus from '../../public/pictures/menus.webp';
 import optimizations from '../../public/pictures/optimizations.webp';
 import plugins from '../../public/pictures/plugins.webp';
@@ -29,14 +29,19 @@ export type Shot = { island: IslandId; turn: number; tilt: number; distance: num
 /** Server software shown beside a chapter. The logos belong to their projects and must stay unchanged. */
 export type Software = { name: string; href: string; logo: StaticImageData };
 export type Chapter = {
-  id: string; title: string; text: string; points?: string[]; software?: Software[]; picture: StaticImageData; shot: Shot;
+  id: string; title: string; text: string; points?: string[]; software?: Software[]; shot: Shot;
+  /** Shown when the browser can't draw the 3D island. */
+  picture?: StaticImageData;
+  /** Shown in place of a 3D island. */
+  cutout?: { image: StaticImageData; alt: string };
 };
 
 export const chapters: Chapter[] = [
   {
     id: 'intro', title: 'We build Minecraft servers people remember',
     text: 'Server setups, plugins, menus, custom configs and optimizations from NacroStudios. Scroll to watch them come together.',
-    picture: intro, shot: { island: 'setups', turn: -0.5, tilt: 0.26, distance: 128, height: 33 },
+    cutout: { image: characters, alt: 'Alex, Steve, a wolf and a creeper walking forward' },
+    shot: { island: 'setups', turn: -0.5, tilt: 0.3, distance: 190, height: 34 },
   },
   {
     id: 'server-setups', title: 'Server setups',

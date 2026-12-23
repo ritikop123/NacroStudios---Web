@@ -40,7 +40,7 @@ export function Story() {
       <div className="chapters">
         {chapters.map((chapter, i) => (
           <article className="chapter" key={chapter.id} id={chapter.id} data-tone={chapter.id}>
-            <Image className="chapter-picture" src={chapter.picture} alt="" sizes="100vw" />
+            {chapter.picture && <Image className="chapter-picture" src={chapter.picture} alt="" sizes="100vw" />}
             <div className="chapter-text">
               {i === 0 ? <h1>{chapter.title}</h1> : <h2>{chapter.title}</h2>}
               <p>{chapter.text}</p>
@@ -48,6 +48,11 @@ export function Story() {
                 <div className="actions">
                   <a className="button" href="#server-setups">See what we build</a>
                   <Link className="button quiet" href="/register" prefetch={false}>Create account</Link>
+                </div>
+              )}
+              {chapter.cutout && (
+                <div className="cutout">
+                  <Image src={chapter.cutout.image} alt={chapter.cutout.alt} priority sizes="(max-width: 900px) 92vw, 800px" />
                 </div>
               )}
               {chapter.points && <ul>{chapter.points.map((point) => <li key={point}>{point}</li>)}</ul>}
