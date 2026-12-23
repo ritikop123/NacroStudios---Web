@@ -5,7 +5,7 @@ import characters from '../../public/pictures/characters.webp';
 import commandBlock from '../../public/pictures/command-block.webp';
 import desk from '../../public/pictures/desk.webp';
 import menuPanel from '../../public/pictures/menu-panel.webp';
-import optimizations from '../../public/pictures/optimizations.webp';
+import servers from '../../public/pictures/servers.webp';
 import steve from '../../public/pictures/steve.webp';
 import workConfigs from '../../public/work/sample-configs.webp';
 import workMenus from '../../public/work/sample-menus.webp';
@@ -67,7 +67,8 @@ export const chapters: Chapter[] = [
   {
     id: 'optimizations', title: 'Optimizations',
     text: 'We look for what is slowing your server down and tune it, so it runs smoother when players are online.',
-    picture: optimizations, shot: { island: 'optimizations', turn: 0.4, tilt: 0.24, distance: 122, height: 39 },
+    cutout: { image: servers, alt: 'A monitor with a command window, a stack of servers, a diamond sword and a grass block' },
+    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
 ];
 
