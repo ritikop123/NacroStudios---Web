@@ -29,4 +29,6 @@ npm run lint && npm run typecheck
 
 PostgreSQL. `database/migrations` holds the tables, and `database/migrate.sh` applies the files a database does not have yet. Add a new numbered file for each change instead of editing one that has been applied.
 
-There are two database accounts: `nacro_owner` runs the migrations, and the website signs in as `nacro_web`, which can read and write rows but not change the tables. Both must exist before the first migration. No passwords belong in this repository.
+`sudo bash database/check.sh` shows what already runs on a server and changes nothing. `sudo bash database/setup.sh` sets the database up on a Debian or Ubuntu server, and applies new migrations when run again. It stops if the server already has a PostgreSQL it did not set up.
+
+There are two database accounts: `nacro_owner` owns the tables and cannot sign in, and the website signs in as `nacro_web`, which can read and write rows but not change the tables. No passwords belong in this repository.

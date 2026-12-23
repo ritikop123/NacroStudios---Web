@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Applies the files in database/migrations that this database does not have yet, in order.
-# Connects as psql normally does (PGHOST, PGUSER, PGDATABASE, ...); sign in as the owner, nacro_owner.
+# Connects as psql normally does (PGHOST, PGUSER, PGDATABASE, ...); setup.sh runs this as nacro_owner.
 set -euo pipefail
 cd "$(dirname "$0")/migrations"
 
