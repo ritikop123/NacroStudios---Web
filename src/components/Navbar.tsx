@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { nav } from '@/content/site';
 import { Logo } from './Logo';
@@ -8,6 +9,7 @@ import { Logo } from './Logo';
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const path = usePathname();
   const close = () => setOpen(false);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function Navbar() {
         </button>
         <nav id="menu" aria-label="Main">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} onClick={close}>{item.label}</Link>
+            <Link key={item.href} href={item.href} aria-current={item.href === path ? 'page' : undefined} onClick={close}>{item.label}</Link>
           ))}
           <span className="account">
             <Link href="/login" onClick={close}>Log in</Link>

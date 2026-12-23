@@ -7,8 +7,8 @@ import menuPanel from '../../public/pictures/menu-panel.webp';
 import servers from '../../public/pictures/servers.webp';
 import steve from '../../public/pictures/steve.webp';
 
-export const nav = [
-  { label: 'Products', href: '/#server-setups' },
+export const nav: { label: string; href: string }[] = [
+  { label: 'Products', href: '/products' },
   { label: 'Questions', href: '/#questions' },
   { label: 'How it works', href: '/#how-it-works' },
 ];

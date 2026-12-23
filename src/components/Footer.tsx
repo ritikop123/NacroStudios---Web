@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { categories } from '@/content/products';
 import { chapters } from '@/content/site';
 import { Logo } from './Logo';
 
@@ -13,7 +14,7 @@ export function Footer() {
         <nav aria-label="Products">
           <h2>Products</h2>
           {chapters.slice(1).map((chapter) => (
-            <Link key={chapter.id} href={`/#${chapter.id}`}>{chapter.title}</Link>
+            <Link key={chapter.id} href={categories.some(({ id }) => id === chapter.id) ? `/products#${chapter.id}` : `/#${chapter.id}`}>{chapter.title}</Link>
           ))}
         </nav>
         <nav aria-label="Client area">

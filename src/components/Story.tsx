@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { chapters } from '@/content/site';
 import { ScrollHint } from './ScrollHint';
 
@@ -16,7 +17,7 @@ export function Story() {
               {i === 0 && (
                 <div className="actions">
                   <a className="button" href="#server-setups">See what we build</a>
-                  <a className="button quiet" href="#server-setups">View products</a>
+                  <Link className="button quiet" href="/products">View products</Link>
                 </div>
               )}
               <div className={cutout.panel ? 'cutout panel' : 'cutout'}>
