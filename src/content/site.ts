@@ -67,7 +67,7 @@ export const chapters: Chapter[] = [
   {
     id: 'optimizations', title: 'Optimizations',
     text: 'We look for what is slowing your server down and tune it, so it runs smoother when players are online.',
-    cutout: { image: servers, alt: 'A monitor with a command window, a stack of servers, a diamond sword and a grass block' },
+    cutout: { image: servers, alt: 'A monitor showing server TPS climbing to 20, a stack of servers, a diamond sword and a grass block' },
     shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
 ];
