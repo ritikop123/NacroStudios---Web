@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NextStep } from '@/components/NextStep';
+import { Photo } from '@/components/Photo';
 import { categories } from '@/content/products';
+import { money } from '@/lib/money';
+import { listed } from '@/lib/shop';
+
+// Products change in the dashboard, so every visit asks the database.
+export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ category: string }> };
-
-export const dynamicParams = false;
-export const generateStaticParams = () => categories.map(({ id }) => ({ category: id }));
 
 const find = async (params: Props['params']) => {
   const { category } = await params;
@@ -21,7 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params }: Props) {
-  const { id, title, intro, buy, products } = await find(params);
+  const { id, title, intro, buy } = await find(params);
+  const products = await listed(id);
   return (
     <>
       <section className="category">
@@ -39,21 +42,22 @@ export default async function CategoryPage({ params }: Props) {
       </section>
 
       <section className="listings" data-category={id} aria-label={`All ${title.toLowerCase()}`}>
+        {!products.length && <p className="wrap">Nothing here yet. New {title.toLowerCase()} are on the way.</p>}
         <ul className="wrap shelf">
           {products.map((product, i) => (
             <li className="product" key={product.id}>
-              <Image src={product.image} alt={product.alt} priority={i === 0} sizes="(max-width: 700px) 92vw, 30vw" />
+              {product.image && <Photo image={product.image} alt={product.alt} priority={i === 0} sizes="(max-width: 700px) 92vw, 30vw" />}
               <div>
-                <div className="name"><h2>{product.name}</h2><strong>{product.price}</strong></div>
-                <p>{product.text}</p>
+                <div className="name"><h2>{product.name}</h2><strong>{money(product.cents, product.currency)}</strong></div>
+                <p>{product.summary}</p>
                 <ul>
-                  {product.points.map((point) => <li key={point}>{point}</li>)}
+                  {product.points.map((point, i) => <li key={i}>{point}</li>)}
                 </ul>
-                <p className="works">Works on {product.works}</p>
+                {product.works && <p className="works">Works on {product.works}</p>}
                 <div className="buy">
                   {/* Buying starts with an account. The checkout goes here once there is one. */}
                   <Link className="button" href="/register" aria-label={`${buy}: ${product.name}`}>{buy}</Link>
-                  <Link className="button quiet" href={`/products/${id}/${product.id}`} aria-label={`Explore ${product.name}`}>Explore</Link>
+                  <Link className="button quiet" href={`/products/${id}/${product.slug}`} aria-label={`Explore ${product.name}`}>Explore</Link>
                 </div>
               </div>
             </li>

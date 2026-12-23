@@ -167,6 +167,7 @@ img { display: block; max-width: 100%; height: auto; }
 .product > div { display: flex; flex: 1; flex-direction: column; margin-top: 4px; }
 /* A product's own page */
 .back { display: inline-flex; align-items: center; min-height: 40px; margin-bottom: 6px; font-weight: 600; color: var(--patina); text-underline-offset: 5px; }
+.not-live { width: fit-content; padding: 10px 16px; border-radius: 10px; background: #5a3a1f; color: #ffdcc2 !important; font-size: 17px !important; }
 .explore-top img { height: clamp(200px, 40vh, 340px); }
 .explore .wrap { display: grid; grid-template-columns: minmax(0, 820px) minmax(0, 320px); justify-content: space-between; align-items: start; gap: 56px clamp(32px, 5vw, 72px); }
 .deal { position: sticky; top: 96px; grid-column: 2; grid-row: 1; display: grid; gap: 18px; padding: 24px; border-radius: 24px; background: #17393c; }
