@@ -3,7 +3,7 @@ import type { StaticImageData } from 'next/image';
 import configs from '../../public/pictures/configs.webp';
 import characters from '../../public/pictures/characters.webp';
 import commandBlock from '../../public/pictures/command-block.webp';
-import menus from '../../public/pictures/menus.webp';
+import menuPanel from '../../public/pictures/menu-panel.webp';
 import optimizations from '../../public/pictures/optimizations.webp';
 import setups from '../../public/pictures/setups.webp';
 import steve from '../../public/pictures/steve.webp';
@@ -28,8 +28,8 @@ export type Chapter = {
   id: string; title: string; text: string; points?: string[]; shot: Shot;
   /** Shown when the browser can't draw the 3D island. */
   picture?: StaticImageData;
-  /** Shown in place of a 3D island. The extra picture floats beside the main one. */
-  cutout?: { image: StaticImageData; alt: string; floating?: StaticImageData };
+  /** Shown in place of a 3D island. `floating` hovers beside the main picture; `panel` tilts a flat one. */
+  cutout?: { image: StaticImageData; alt: string; floating?: StaticImageData; panel?: boolean };
 };
 
 export const chapters: Chapter[] = [
@@ -50,12 +50,13 @@ export const chapters: Chapter[] = [
     text: 'Add new features to the server you already run.',
     points: ['Each plugin has its own licence', 'The licence is tied to your server’s IP and port'],
     cutout: { image: steve, alt: 'Steve reading a scroll of code beside a glowing command block', floating: commandBlock },
-    shot: { island: 'menus', turn: 0.75, tilt: 0.28, distance: 170, height: 41 },
+    shot: { island: 'setups', turn: 0.75, tilt: 0.28, distance: 170, height: 37 },
   },
   {
     id: 'menus', title: 'Menus',
     text: 'In-game menus that are clear and quick to use, so players find your shop, warps and kits without typing commands.',
-    picture: menus, shot: { island: 'menus', turn: 0.38, tilt: 0.16, distance: 122, height: 41 },
+    cutout: { image: menuPanel, alt: 'A server menu with buttons for the main world, store, quests, recipes, travel, rewards, friends, ender chest and pets', panel: true },
+    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'custom-configs', title: 'Custom configs',

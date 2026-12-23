@@ -76,6 +76,9 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text > .cutout:has(.floating) { right: min(2vw, (1280px - 100vw) * .15 + 2vw); top: 53%; width: min(39vw, 68vh, 640px); }
 .cutout:has(.floating)::before { inset: -14% -24% 6%; background: radial-gradient(closest-side, #ff9a3d40, transparent); }
 .cutout:has(.floating) > :not(.floating) { mask-image: linear-gradient(#000 76%, transparent 98%); }
+/* A flat menu, tilted towards the words. */
+.chapter-text > .cutout.panel { right: 5vw; top: 53%; width: min(35vw, 59vh, 540px); perspective: 1400px; }
+.panel img { transform: rotateY(-16deg) rotateX(5deg); filter: drop-shadow(14px 22px 26px #0009); }
 .cutout > .floating { position: absolute; left: -17%; top: 5%; width: 42%; filter: drop-shadow(0 0 28px #ff8a2a80); }
 .chapter-text p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #dbe8e4; }
 .chapter-text ul { display: grid; gap: 10px; }
@@ -173,8 +176,10 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter-text { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .chapter-text > .cutout { position: relative; right: auto; top: auto; order: -1; width: clamp(180px, (100svh - 490px) * 1.33, min(100% - 32px, 560px)); margin-inline: auto; transform: none; }
   .chapter-text > .cutout:has(.floating) { right: auto; top: auto; left: 6%; width: clamp(144px, (100svh - 420px) * .96, min(76%, 480px)); }
+  .chapter-text > .cutout.panel { right: auto; top: auto; width: clamp(150px, (100svh - 400px) * .79, min(74%, 420px)); }
   .chapter-text .button { padding-inline: clamp(12px, 7vw - 11px, 24px); font-size: clamp(15px, 4.1vw, 17px); }
   .chapter-text::before { content: ''; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, var(--night) 34%); }
+  .chapter-text:has(.cutout)::before { display: none; }
   .chapter-picture { object-position: 76% 0; }
   .story[data-mode='still'] .chapter-picture { height: 60%; }
   .work-track li { flex-basis: 84vw; }
@@ -194,6 +199,7 @@ img { display: block; max-width: 100%; height: auto; }
 @keyframes rise { from { opacity: 0; translate: 0 56px; } }
 @keyframes pass { 0%, 14% { opacity: 0; translate: 0 70px; } 28%, 72% { opacity: 1; translate: 0 0; } 87%, 100% { opacity: 0; translate: 0 -70px; } }
 @keyframes hover { 50% { translate: 0 -14px; rotate: 2deg; } }
+@keyframes sway { 50% { transform: rotateY(-7deg) rotateX(1deg); translate: 0 -8px; } }
 @keyframes depart { 0%, 62% { opacity: 1; translate: 0 0; } 84%, 100% { opacity: 0; translate: 0 -70px; } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -202,6 +208,7 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter:first-child .chapter-text > :nth-child(3) { animation-delay: .24s; }
   .chapter:first-child .chapter-text > .cutout { animation-duration: 1.4s; animation-delay: .2s; }
   .floating { animation: hover 6s ease-in-out infinite; }
+  .panel img { animation: sway 9s ease-in-out infinite; }
 
   @supports (animation-timeline: view()) {
     .story:not([data-mode='still']) .chapter { view-timeline: --chapter; }

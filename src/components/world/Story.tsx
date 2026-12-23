@@ -52,7 +52,7 @@ export function Story() {
                 </div>
               )}
               {chapter.cutout && (
-                <div className="cutout">
+                <div className={chapter.cutout.panel ? 'cutout panel' : 'cutout'}>
                   {chapter.cutout.floating && <Image className="floating" src={chapter.cutout.floating} alt="" sizes="(max-width: 900px) 40vw, 20vw" />}
                   <Image src={chapter.cutout.image} alt={chapter.cutout.alt} priority={i === 0} sizes="(max-width: 900px) 92vw, 46vw" />
                 </div>
