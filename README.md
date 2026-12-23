@@ -12,7 +12,7 @@ npm run lint && npm run typecheck
 ```
 
 - `src/content/site.ts` holds the home page wording, product points and questions.
-- `src/content/products.ts` lists what is on `/products`. The products there are examples: replace them, set `price`, and remove each category's `example` line.
+- `src/content/products.ts` lists what is on `/products`. The products there are made up: replace them and set `price` before launch.
 - `src/app/globals.css` holds the colours, type and layout.
 - `src/components/Story.tsx` lays out the opening and the product sections.
 - `public/pictures` holds the cutout pictures of the chapters.

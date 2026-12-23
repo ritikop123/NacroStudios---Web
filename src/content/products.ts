@@ -1,4 +1,4 @@
-// Everything on the products page. The products are examples until the real ones are known.
+// Everything on the products page. All six products are made up: replace them with real ones before launch.
 import type { StaticImageData } from 'next/image';
 import arena from '../../public/pictures/products-arena.webp';
 import claims from '../../public/pictures/products-claims.webp';
@@ -16,8 +16,6 @@ export type Product = {
 };
 export type Category = {
   id: 'plugins' | 'server-setups'; title: string; short: string; intro: string;
-  /** Says that the products below are examples. Remove it once they are real. */
-  example?: string;
   image: StaticImageData; products: Product[];
 };
 
@@ -25,7 +23,6 @@ export const categories: Category[] = [
   {
     id: 'plugins', title: 'Plugins', short: 'Add features to the server you already run.',
     intro: 'Each plugin adds one thing to your server and comes with its own licence.',
-    example: 'For example, a plugin can add one of these. Our plugins and prices are coming soon.',
     image: commandBlock,
     products: [
       {
@@ -48,7 +45,6 @@ export const categories: Category[] = [
   {
     id: 'server-setups', title: 'Server setups', short: 'A whole server, configured and ready to start.',
     intro: 'Each setup is a complete server. Upload the files to your host, start it and make it your own.',
-    example: 'For example, your server could be one of these. Our setups and prices are coming soon.',
     image: desk,
     products: [
       {
