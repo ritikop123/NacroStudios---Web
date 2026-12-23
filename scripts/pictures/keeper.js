@@ -1,7 +1,7 @@
-// The login and register picture: the keeper of the client area beside an open chest.
+// The login and register picture: the keeper of the client area beside a chest.
 // ?pose= is wave, point (at the form), hide (hands over the eyes), peek (one hand lowered) or cheer. Every pose shares one frame, so they swap in place.
 import * as T from 'three';
-import { box, draw, flat, group, painted, pixels, scene, shade, skinned } from './studio.js';
+import { box, draw, flat, group, painted, scene, shade } from './studio.js';
 
 const pose = new URLSearchParams(location.search).get('pose') || 'wave';
 
@@ -47,31 +47,25 @@ if (pose === 'cheer') { arm(-1, [-13, 35, 2]); arm(1, [10.6, 35, 2]); }
 if (pose === 'hide') { covering(-1); covering(1); }
 if (pose === 'peek') { arm(-1, [-1.6, 23.6, 8]); covering(1); }
 
-// The chest: what the customer bought is inside.
-const oak = '#b8743f', band = '#4a3a33';
-const wood = (f, x, y) => (y % 4 === 3 ? shade(oak, 0.74) : (x + (y >> 2) * 5) % 9 === 0 ? shade(oak, 0.86) : oak);
-const chest = group(scene, -10.5, 0, 3); chest.rotation.y = 0.24;
-const [W, H, D] = [15, 8.4, 11];
-painted(chest, W, H, 1, wood, 0, H / 2, D / 2 - 0.5); painted(chest, W, H, 1, wood, 0, H / 2, -D / 2 + 0.5);
-for (const s of [-1, 1]) {
-  painted(chest, 1, H, D - 2, wood, s * (W / 2 - 0.5), H / 2, 0);
-  for (const z of [-1, 1]) box(chest, 1.5, H + 0.2, 1.5, flat(band, { metalness: 0.3 }), s * (W / 2 - 0.5), H / 2, z * (D / 2 - 0.5));
-}
-box(chest, W - 1, 0.6, D - 1, flat('#5b3a22'), 0, 0.3, 0);
-const lid = group(chest, 0, H, -D / 2); lid.rotation.x = -1.12;
-painted(lid, W, 4, D, wood, 0, 2, D / 2);
-for (const s of [-1, 1]) box(lid, 1.5, 4.2, D + 0.2, flat(band, { metalness: 0.3 }), s * (W / 2 - 0.5), 2, D / 2);
-box(lid, 2.4, 3, 0.9, flat('#f2c35c', { metalness: 0.4, roughness: 0.35 }), 0, 0.4, D + 0.3, 0.2);
-// Inside: a small server, a book and a licence key
-const rack = group(chest, -3.4, 7.4, 0); rack.rotation.set(0, 0.2, 0.08);
-box(rack, 5.4, 9, 5, flat('#33474e'), 0, 0, 0, 0.35);
-for (let i = 0; i < 3; i++) { box(rack, 4.4, 1.7, 0.4, flat('#465d65'), 0, 3 - i * 2.2, 2.5); for (let k = 0; k < 3; k++) box(rack, 0.6, 0.6, 0.3, new T.MeshBasicMaterial({ color: (i + k) % 3 ? '#5ff0cf' : '#ff9a4d' }), -1.4 + k, 3 - i * 2.2, 2.8); }
-const book = group(chest, 1.6, 7.8, -1.2); book.rotation.set(-0.12, -0.15, -0.16);
-box(book, 4.6, 6.4, 1.8, flat('#1f7f72'), 0, 0, 0, 0.2); box(book, 4.2, 6, 1.3, flat(CREAM), 0.4, 0.12, 0); box(book, 1.7, 1.7, 0.2, flat('#f2c35c'), 0, 0.6, 0.95);
-const key = group(chest, 4.8, 9, 1.6); key.rotation.set(0, -0.2, -0.35);
-const gold = skinned(pixels(4, 4, (x, y) => ((x + y) % 3 ? '#f2c35c' : '#e0a63e')), { metalness: 0.25, roughness: 0.45 });
-for (const [x, y] of [[-1, 2], [0, 3], [1, 2], [-1, 1], [1, 1], [0, 0], [0, -1], [0, -2], [0, -3], [1, -3], [1, -1.6]]) box(key, 1.02, 1.02, 1, gold, x, y, 0);
-const glow = new T.PointLight('#7ff5dc', 90, 24, 1.5); glow.position.set(0, 6, 1); chest.add(glow);
+// The chest, closed: planks in a dark frame, a lid that sits slightly proud, and a gold lock.
+const OAK = '#c07f42', FRAME = '#5d3a22', GOLD = '#f2c35c';
+const [W, H, D, LID] = [16, 8, 13, 5];
+const boards = (w, h) => (f, x, y) => {
+  if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return FRAME;
+  const row = f === 'top' ? Math.floor(y / 4) : Math.floor(y / 3);
+  if (f === 'top' ? y % 4 === 3 : y % 3 === 0) return shade(OAK, 0.8);
+  return shade(OAK, [1, 0.93, 1.06][(row + Math.floor((x + row * 5) / 7)) % 3]);
+};
+const crate = (parent, w, h, d, y, grow = 0) => {
+  const mesh = painted(parent, w, h, d, (f, a, b) => boards(f === 'left' || f === 'right' ? d : w, f === 'top' || f === 'bottom' ? d : h)(f, a, b), 0, y, 0, 0.1);
+  mesh.scale.set(1 + grow / w, 1, 1 + grow / d);
+};
+const chest = group(scene, -11, 0, 3); chest.rotation.y = 0.3;
+crate(chest, W, H, D, H / 2);
+box(chest, W - 0.5, 0.5, D - 0.5, flat('#2a1a10'), 0, H + 0.2, 0); // the gap under the lid
+crate(chest, W, LID, D, H + 0.4 + LID / 2, 0.5);
+box(chest, 3, 4.6, 1.3, flat(GOLD, { metalness: 0.2, roughness: 0.45 }), 0, H + 0.1, D / 2 + 0.6);
+box(chest, 0.9, 1.5, 0.2, flat('#4a2f14'), 0, H - 0.6, D / 2 + 1.3);
 
 const camera = new T.PerspectiveCamera(22, 1400 / 1500, 10, 400);
 camera.position.set(-14, 27, 118); camera.lookAt(-3.6, 17.2, 0);
