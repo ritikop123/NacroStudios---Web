@@ -1,0 +1,26 @@
+import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/onest';
+import '@fontsource-variable/tektur';
+import './globals.css';
+import { Footer } from '@/components/Footer';
+import { Navbar } from '@/components/Navbar';
+
+export const metadata: Metadata = {
+  title: { default: 'NacroStudios | Minecraft server setups, plugins and maps', template: '%s | NacroStudios' },
+  description: 'Minecraft server setups, plugins and maps from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
+};
+
+export const viewport: Viewport = { themeColor: '#a5dacb' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <a className="skip" href="#main">Skip to content</a>
+        <Navbar />
+        <main id="main">{children}</main>
+        <Footer />
+      </body>
+    </html>
+  );
+}
