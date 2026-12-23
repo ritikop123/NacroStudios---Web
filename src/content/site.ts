@@ -7,9 +7,6 @@ import menus from '../../public/pictures/menus.webp';
 import optimizations from '../../public/pictures/optimizations.webp';
 import setups from '../../public/pictures/setups.webp';
 import steve from '../../public/pictures/steve.webp';
-import folia from '../../public/software/folia.svg';
-import paper from '../../public/software/paper.svg';
-import purpur from '../../public/software/purpur.svg';
 import workConfigs from '../../public/work/sample-configs.webp';
 import workMenus from '../../public/work/sample-menus.webp';
 import workOptimizations from '../../public/work/sample-optimizations.webp';
@@ -27,10 +24,8 @@ export type IslandId = 'setups' | 'plugins' | 'menus' | 'configs' | 'optimizatio
 /** Where the camera rests for a chapter. Angles are in radians; `height` is the block it looks at,
  *  and `shift` moves the island right by a share of the window (0.2 if left out). */
 export type Shot = { island: IslandId; turn: number; tilt: number; distance: number; height: number; shift?: number };
-/** Server software shown beside a chapter. The logos belong to their projects and must stay unchanged. */
-export type Software = { name: string; href: string; logo: StaticImageData };
 export type Chapter = {
-  id: string; title: string; text: string; points?: string[]; software?: Software[]; shot: Shot;
+  id: string; title: string; text: string; points?: string[]; shot: Shot;
   /** Shown when the browser can't draw the 3D island. */
   picture?: StaticImageData;
   /** Shown in place of a 3D island. The extra picture floats beside the main one. */
@@ -54,11 +49,6 @@ export const chapters: Chapter[] = [
     id: 'plugins', title: 'Plugins',
     text: 'Add new features to the server you already run.',
     points: ['Each plugin has its own licence', 'The licence is tied to your server’s IP and port'],
-    software: [
-      { name: 'Paper', href: 'https://papermc.io/software/paper', logo: paper },
-      { name: 'Purpur', href: 'https://purpurmc.org', logo: purpur },
-      { name: 'Folia', href: 'https://papermc.io/software/folia', logo: folia },
-    ],
     cutout: { image: steve, alt: 'Steve reading a scroll of code beside a glowing command block', floating: commandBlock },
     shot: { island: 'menus', turn: 0.75, tilt: 0.28, distance: 170, height: 41 },
   },

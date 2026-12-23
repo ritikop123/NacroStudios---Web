@@ -101,7 +101,7 @@ export async function startWorld({ canvas, chapters, shots, covered, still, base
     camera.lookAt(target);
 
     // Chapters with their own picture hide the islands, which fade as the visitor scrolls past.
-    canvas.style.opacity = String(Math.min(...covered.map((hidden, n) => (hidden ? ease(clamp(Math.abs(shown - n) * 1.5 - 0.25)) : 1))));
+    canvas.style.opacity = String(Math.min(...covered.map((hidden, n) => (hidden ? ease(clamp(Math.abs(shown - n) * 1.8 - 0.7)) : 1))));
     // Each island assembles while its chapter is on screen.
     for (const id of IDS) {
       if (!builds[id]) continue;

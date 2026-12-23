@@ -21,4 +21,3 @@ To add real pictures to "Our work", put them in `public/work` and edit `work` in
 
 `/login` and `/register` are linked but not built yet.
 
-`public/software` holds the Paper, Purpur and Folia logos, taken from papermc.io and purpurmc.org. They belong to those projects: keep them unchanged ([Paper logo rules](https://docs.papermc.io/misc/assets/)).

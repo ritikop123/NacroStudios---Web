@@ -58,17 +58,6 @@ export function Story() {
                 </div>
               )}
               {chapter.points && <ul>{chapter.points.map((point) => <li key={point}>{point}</li>)}</ul>}
-              {chapter.software && (
-                <div className="software">
-                  <p>Runs on</p>
-                  {chapter.software.map(({ name, href, logo }) => (
-                    <a key={name} href={href} target="_blank" rel="noreferrer">
-                      <Image src={logo} alt="" width={56} height={56} unoptimized />
-                      {name}
-                    </a>
-                  ))}
-                </div>
-              )}
             </div>
           </article>
         ))}
