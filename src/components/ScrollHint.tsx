@@ -22,7 +22,7 @@ const MOUSE = [
 ];
 const COLORS: Record<string, string> = { o: '#dbe8e4', w: '#24494b', s: '#1a383b', d: '#0a1618' };
 
-/** Decoration above the heading: a mouse with a glowing wheel, gone once the visitor scrolls. Hidden on touch screens, which have no wheel. */
+/** Decoration under the navbar: a mouse with a glowing wheel, gone once the visitor scrolls. Hidden on touch screens, which have no wheel. */
 export function ScrollHint() {
   const [used, setUsed] = useState(false);
   useEffect(() => {

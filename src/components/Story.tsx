@@ -11,7 +11,7 @@ export function Story() {
         {chapters.map(({ id, title, text, points, cutout }, i) => (
           <article className="chapter" key={id} id={id} data-tone={id}>
             <div className="chapter-text">
-              {i === 0 ? <div className="opening"><ScrollHint /><h1>{title}</h1></div> : <h2>{title}</h2>}
+              {i === 0 ? <h1>{title}</h1> : <h2>{title}</h2>}
               <p>{text}</p>
               {i === 0 && (
                 <div className="actions">
@@ -28,6 +28,7 @@ export function Story() {
                   {points.map((point) => <li key={point.title}><div><strong>{point.title}</strong> {point.text}</div></li>)}
                 </ul>
               )}
+              {i === 0 && <ScrollHint />}
             </div>
           </article>
         ))}
