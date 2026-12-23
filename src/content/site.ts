@@ -3,9 +3,9 @@ import type { StaticImageData } from 'next/image';
 import configs from '../../public/pictures/configs.webp';
 import characters from '../../public/pictures/characters.webp';
 import commandBlock from '../../public/pictures/command-block.webp';
+import desk from '../../public/pictures/desk.webp';
 import menuPanel from '../../public/pictures/menu-panel.webp';
 import optimizations from '../../public/pictures/optimizations.webp';
-import setups from '../../public/pictures/setups.webp';
 import steve from '../../public/pictures/steve.webp';
 import workConfigs from '../../public/work/sample-configs.webp';
 import workMenus from '../../public/work/sample-menus.webp';
@@ -37,20 +37,21 @@ export const chapters: Chapter[] = [
     id: 'intro', title: 'We build Minecraft servers people remember',
     text: 'Server setups, plugins, menus, custom configs and optimizations from NacroStudios. Scroll to watch them come together.',
     cutout: { image: characters, alt: 'Alex, Steve, a wolf and a creeper walking forward' },
-    shot: { island: 'setups', turn: -0.5, tilt: 0.3, distance: 190, height: 34 },
+    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'server-setups', title: 'Server setups',
     text: 'A whole Minecraft server, already configured. Upload the files, start it up and make it your own.',
     points: ['Spawn, plugins and settings in one package', 'Yours to change once it’s running'],
-    picture: setups, shot: { island: 'setups', turn: 0.42, tilt: 0.2, distance: 96, height: 37 },
+    cutout: { image: desk, alt: 'A blocky builder at a desk, pointing at a monitor that shows a block world' },
+    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'plugins', title: 'Plugins',
     text: 'Add new features to the server you already run.',
     points: ['Each plugin has its own licence', 'The licence is tied to your server’s IP and port'],
     cutout: { image: steve, alt: 'Steve reading a scroll of code beside a glowing command block', floating: commandBlock },
-    shot: { island: 'setups', turn: 0.75, tilt: 0.28, distance: 170, height: 37 },
+    shot: { island: 'configs', turn: 0.1, tilt: 0.3, distance: 170, height: 38 },
   },
   {
     id: 'menus', title: 'Menus',

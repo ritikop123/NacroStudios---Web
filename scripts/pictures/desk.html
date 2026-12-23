@@ -1,0 +1,147 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- The Server setups picture. `node scripts/pictures/desk.mjs` draws it and saves public/pictures/desk.webp. -->
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const W = 1600, H = 1500;
+let seed = 7;
+const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const shade = (hex, k) => '#' + new T.Color(hex).multiplyScalar(k).getHexString();
+
+/** A pixel texture. `paint(x, y)` returns a colour for each pixel; y counts from the top. */
+function pixels(w, h, paint, grain = 0.08) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = shade(paint(x, y), 1 - grain / 2 + rand() * grain); g.fillRect(x, y, 1, 1); }
+  const t = new T.CanvasTexture(c);
+  t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+const skinned = (map, extra) => new T.MeshStandardMaterial({ map, roughness: 0.85, ...extra });
+const flat = (color, extra) => new T.MeshStandardMaterial({ color, roughness: 0.6, ...extra });
+const FACES = ['right', 'left', 'top', 'bottom', 'front', 'back'];
+
+const scene = new T.Scene();
+function add(parent, mesh, x, y, z) { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh; }
+const box = (parent, w, h, d, material, x, y, z, round = 0) => add(parent, new T.Mesh(round ? new RoundedBoxGeometry(w, h, d, 3, round) : new T.BoxGeometry(w, h, d), material), x, y, z);
+/** A box painted with one pixel per unit. `paint(face, x, y)` returns a colour. */
+function painted(parent, w, h, d, paint, x, y, z, grain) {
+  const size = { right: [d, h], left: [d, h], top: [w, d], bottom: [w, d], front: [w, h], back: [w, h] };
+  return box(parent, w, h, d, FACES.map((face) => skinned(pixels(...size[face].map(Math.ceil), (a, b) => paint(face, a, b), grain))), x, y, z);
+}
+const group = (parent, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+
+// Desk
+const plank = (w, h, base) => skinned(pixels(w, h, (x, y) => (y % 4 === 3 ? shade(base, 0.72) : (x + (y >> 2) * 11) % 19 === 0 ? shade(base, 0.8) : base), 0.16));
+const oak = '#b8743f', dark = '#7d4a2a';
+const side = plank(48, 2, oak), top = plank(48, 18, oak);
+box(scene, 46, 1.8, 18, [side, side, top, side, side, side], 0, -0.9, 0);
+for (const [x, z] of [[21, 7], [21, -7]]) box(scene, 2, 14, 2, plank(2, 14, dark), x, -8.8, z);
+// Drawers
+box(scene, 11, 14, 15, plank(11, 14, dark), -16, -8.8, 0);
+for (const y of [-4.5, -9, -13.4]) { box(scene, 9.4, 3.8, 0.7, plank(10, 4, oak), -16, y, 7.7); box(scene, 2.6, 0.7, 0.8, flat('#e9b34e', { metalness: 0.4, roughness: 0.4 }), -16, y, 8.3); }
+// The server itself, under the desk
+const rack = group(scene, -3.6, -9.8, 0.5);
+box(rack, 9, 12, 12, flat('#26363b'), 0, 0, 0, 0.4);
+for (let i = 0; i < 4; i++) {
+  box(rack, 7.6, 2.1, 0.6, flat('#3d5158'), 0, 4.1 - i * 2.7, 6);
+  for (let k = 0; k < 4; k++) box(rack, 0.6, 0.6, 0.3, new T.MeshBasicMaterial({ color: (i + k * 2) % 5 === 0 ? '#ff9a4d' : '#5ff0cf' }), -3 + k * 1.1, 4.1 - i * 2.7, 6.4);
+  box(rack, 2.2, 0.5, 0.3, flat('#16242a'), 2.2, 4.1 - i * 2.7, 6.3);
+}
+
+// Monitor, showing a small block world
+const monitor = group(scene, -12, 0, 0.5); monitor.rotation.y = 0.2; monitor.scale.setScalar(0.92);
+box(monitor, 9, 0.7, 5.6, flat('#2c3a40'), 0, 0.35, -0.6, 0.25);
+box(monitor, 2.4, 4, 1.4, flat('#35464d'), 0, 2.2, -1.6);
+box(monitor, 22, 14.4, 1.6, flat('#2a383e'), 0, 10.4, 0, 0.5);
+const SW = 80, SH = 50;
+const ground = (x) => (x < 14 ? 33 : x < 27 ? 35 : x < 41 ? 38 : x < 60 ? 34 : 31);
+const trees = [[12, 33, 9], [35, 38, 7], [66, 31, 10]];
+const screen = pixels(SW, SH, (x, y) => {
+  for (const [tx, ty, r] of trees) {
+    const dx = Math.abs(x - tx), up = ty - y;
+    if (up > r - 1 && up <= r + 10 && dx <= (up > r + 6 ? r - 4 : r)) return (x * 7 + y * 13) % 11 < 3 ? '#3f8f3c' : up < r + 2 ? '#2f7434' : '#54ab47';
+    if (dx <= 1 && up > 0 && up <= r) return dx ? '#7a4e2c' : '#8f5f38';
+  }
+  const g = ground(x);
+  if (x >= 27 && x < 41 && y >= g + 1) return y === g + 1 ? '#7fd3f2' : y < 46 ? '#3a97dd' : '#2b7cc0';
+  if (y >= g) return y < g + 3 ? '#74c04d' : y < g + 9 ? ((x + y * 3) % 7 ? '#8a5a37' : '#7a4d2e') : (x * 5 + y * 3) % 13 < 3 ? '#6b7478' : '#838d91';
+  const cloud = (cx, cy, w) => (y >= cy && y < cy + 3 && Math.abs(x - cx) < w) || (y >= cy - 2 && y < cy && Math.abs(x - cx + 1) < w - 4);
+  if (cloud(26, 9, 9) || cloud(50, 6, 7)) return '#ffffff';
+  if (x > 68 && x < 75 && y > 3 && y < 10) return '#ffe07a';
+  return y < 14 ? '#69bdf2' : y < 26 ? '#86cdf6' : '#a8def9';
+}, 0.05);
+const view = new T.Mesh(new T.PlaneGeometry(20.2, 12.6), new T.MeshBasicMaterial({ map: screen })); view.position.set(0, 10.4, 0.83); monitor.add(view);
+box(monitor, 0.8, 0.3, 0.2, new T.MeshBasicMaterial({ color: '#5ff0cf' }), 9.4, 3.65, 0.8);
+
+// Keyboard and mouse
+const board = group(scene, -4.5, 0, 6.6); board.rotation.y = 0.12;
+box(board, 12, 0.7, 3.8, flat('#33444b'), 0, 0.35, 0, 0.2);
+for (let r = 0; r < 3; r++) for (let k = 0; k < 11; k++) box(board, 0.8, 0.4, 0.85, flat((r * 5 + k) % 9 === 0 ? '#f08b52' : '#d5dfdd'), -5.2 + k * 1.04, 0.85, -1.15 + r * 1.12);
+box(scene, 2, 1.1, 3, flat('#d5dfdd'), 14.4, 0.55, 7.7, 0.4);
+// Mug
+box(scene, 2.4, 2.8, 2.4, flat('#f08b52'), 3.6, 1.4, 1.5, 0.2); box(scene, 1.8, 0.1, 1.8, flat('#3a2417'), 3.6, 2.82, 1.5); box(scene, 1, 1.6, 0.6, flat('#f08b52'), 5.2, 1.4, 1.5);
+
+// Chair
+const chair = group(scene, 14, 0, -8.6); chair.rotation.y = -0.12;
+box(chair, 13, 14, 2, plank(13, 14, '#9a5a34'), 0, 3.5, -5, 0.3);
+box(chair, 12, 2, 11, plank(12, 11, '#9a5a34'), 0, -8, 0);
+for (const [x, z] of [[-5, -4], [5, -4], [-5, 4], [5, 4]]) box(chair, 1.6, 7, 1.6, plank(2, 7, dark), x, -12.4, z);
+
+// The builder
+const HAIR = '#4b2f1c', SKIN = '#d99a73', SHIRT = '#12a89f', JEANS = '#4347a8';
+const FRONT = ['HHHHHHHH', 'HHHHHHHH', 'HSSSSSSH', 'SSSSSSSS', 'SWBSSBWS', 'SSSNNSSS', 'SDDMMDDS', 'SDDDDDDS'];
+const INK = { H: HAIR, S: SKIN, W: '#ffffff', B: '#4a3aa0', N: '#b3714d', D: '#6d4228', M: '#a8503d' };
+const man = group(scene, 14, -5.4, -7); man.rotation.y = -0.14;
+painted(man, 8, 12, 4, (f, x, y) => (f === 'front' && y < 2 && x > 2 && x < 5 + (y === 0) ? SKIN : y > 10 ? JEANS : (x * 3 + y * 5) % 11 === 0 ? shade(SHIRT, 0.88) : SHIRT), 0, 6, 0);
+const head = group(man, 0, 12, 0); head.rotation.set(0.05, -0.3, 0.04);
+painted(head, 8, 8, 8, (f, x, y) => {
+  if (f === 'front') return INK[FRONT[y][x]];
+  if (f === 'top' || f === 'back') return HAIR;
+  if (f === 'bottom') return shade(SKIN, 0.8);
+  const forward = f === 'left' ? x : 7 - x; // how far from the back of the head
+  return y < 3 || (y < 5 && forward < 5) || (y < 6 && forward < 3) ? HAIR : SKIN;
+}, 0, 4, 0);
+const sleeve = (f, x, y) => (y < 5 && f !== 'bottom' ? (y === 4 ? shade(SHIRT, 0.8) : SHIRT) : SKIN);
+const point = group(man, -4.4, 10.4, 0.6); point.rotation.set(-0.5, 0, -2.08);
+painted(point, 4, 12, 4, sleeve, 0, -4.6, 0);
+box(point, 1.3, 2.6, 1.3, flat(SKIN), 0.9, -11.6, 0.8);
+const rest = group(man, 5.7, 10, 0); rest.rotation.set(-1.2, 0, -0.3);
+painted(rest, 4, 14, 4, sleeve, 0, -5.4, 0);
+for (const x of [-2.1, 2.1]) { painted(man, 4, 4, 11, () => JEANS, x, -1, 5); painted(man, 4, 9, 4, (f, a, b) => (b > 6 ? '#59636a' : JEANS), x, -6.4, 9); }
+
+// Light: many passes, each with one shadow-casting lamp from a different spot, averaged into soft light.
+const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.setClearColor(0, 0);
+document.body.append(renderer.domElement);
+const camera = new T.PerspectiveCamera(24, W / H, 10, 400);
+camera.position.set(22, 27, 118); camera.lookAt(0.3, 1.6, 0);
+const lamp = new T.DirectionalLight('#fff', 1); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048);
+Object.assign(lamp.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 220 }); lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.06;
+const glow = new T.PointLight('#8fd8ff', 0, 40, 1.4); glow.position.set(-6, 10, 9);
+scene.add(lamp, glow, new T.AmbientLight('#6d9298', 0.8));
+const PASSES = +(new URLSearchParams(location.search).get('passes') ?? 48), sum = new Float32Array(W * H * 4), one = new Uint8Array(W * H * 4), gl = renderer.getContext();
+for (let i = 0; i < PASSES; i++) {
+  const sunny = i % 2 === 0, k = (i + 0.5) / PASSES, a = i * 2.39996;
+  if (sunny) { lamp.color.set('#ffe2bd'); lamp.intensity = 5.6; lamp.position.set(-38 + Math.cos(a) * 9, 66 + Math.sin(a) * 9, 88 + Math.sin(a * 1.7) * 9); }
+  else { const r = Math.sqrt(k) * 0.96; lamp.color.set('#a9dce0'); lamp.intensity = 3.8; lamp.position.set(Math.cos(a) * r * 100, Math.sqrt(1 - r * r) * 100, Math.sin(a) * r * 100 + 25); }
+  glow.intensity = 42;
+  const dx = ((i * 0.7549) % 1) - 0.5, dy = ((i * 0.5698) % 1) - 0.5;
+  camera.setViewOffset(W, H, dx, dy, W, H);
+  renderer.render(scene, camera);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, one);
+  for (let p = 0; p < sum.length; p++) sum[p] += p % 4 === 3 ? one[p] : (one[p] / 255) ** 2.2;
+}
+const out = document.createElement('canvas'); out.width = W; out.height = H;
+const g = out.getContext('2d'), image = g.createImageData(W, H);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const p = ((H - 1 - y) * W + x) * 4, q = (y * W + x) * 4, alpha = sum[p + 3] / PASSES / 255;
+  for (let c = 0; c < 3; c++) image.data[q + c] = alpha ? 255 * Math.min(1, sum[p + c] / PASSES / alpha ** 2.2) ** (1 / 2.2) : 0;
+  image.data[q + 3] = alpha * 255;
+}
+g.putImageData(image, 0, 0);
+window.picture = out.toDataURL('image/png');
+</script>

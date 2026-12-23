@@ -15,7 +15,8 @@ npm run lint && npm run typecheck
 - `src/app/globals.css` holds the colours, type and layout.
 - `src/components/world` draws the 3D islands that assemble as you scroll.
 - `scripts/world/islands.mjs` describes the islands block by block. After changing it, run `npm run world` to rebuild `public/world`.
-- `public/pictures` holds a screenshot of each chapter, shown when a browser can't draw 3D. Retake them if the islands change.
+- `public/pictures` holds the cutout pictures of the chapters, and a screenshot of each chapter that still has an island, shown when a browser can't draw 3D.
+- `scripts/pictures/desk.html` is the 3D scene behind the Server setups picture. `node scripts/pictures/desk.mjs` redraws it.
 
 To add real pictures to "Our work", put them in `public/work` and edit `work` in `src/content/site.ts`. The pictures there now are samples and are labelled as such.
 

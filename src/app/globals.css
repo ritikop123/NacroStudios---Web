@@ -80,6 +80,7 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text > .cutout.panel { right: 5vw; top: 53%; width: min(35vw, 59vh, 540px); perspective: 1400px; }
 .panel img { transform: rotateY(-16deg) rotateX(5deg); filter: drop-shadow(14px 22px 26px #0009); }
 .cutout > .floating { position: absolute; left: -17%; top: 5%; width: 42%; filter: drop-shadow(0 0 28px #ff8a2a80); }
+[data-tone='server-setups'] .cutout { margin-right: 2vw; }
 .chapter-text p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #dbe8e4; }
 .chapter-text ul { display: grid; gap: 10px; }
 .chapter-text li { display: flex; gap: 12px; }
