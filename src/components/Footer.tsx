@@ -23,8 +23,8 @@ export function Footer() {
         </nav>
         <nav aria-label="Help">
           <h2>Help</h2>
-          <Link href="/#how-it-works">How it works</Link>
           <Link href="/#questions">Questions</Link>
+          <Link href="/#how-it-works">How it works</Link>
         </nav>
         <p className="legal">
           © {new Date().getFullYear()} NacroStudios. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

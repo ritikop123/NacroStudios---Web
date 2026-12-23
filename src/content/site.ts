@@ -9,8 +9,8 @@ import steve from '../../public/pictures/steve.webp';
 
 export const nav = [
   { label: 'Products', href: '/#server-setups' },
-  { label: 'How it works', href: '/#how-it-works' },
   { label: 'Questions', href: '/#questions' },
+  { label: 'How it works', href: '/#how-it-works' },
 ];
 
 /** What the buyer gets: a short name, then one sentence that explains it. */

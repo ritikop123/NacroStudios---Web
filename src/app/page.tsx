@@ -10,6 +10,17 @@ export default function Home() {
     <>
       <Story />
 
+      <section className="band wall" id="questions">
+        <div className="wrap questions">
+          <h2>Questions about buying and licences</h2>
+          <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
+          <div>
+            <Questions items={questions} />
+            <Link className="button" href="/register">Create account</Link>
+          </div>
+        </div>
+      </section>
+
       <section className="band copper" id="how-it-works">
         <div className="wrap">
           <h2>From account to running server</h2>
@@ -21,17 +32,6 @@ export default function Home() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section className="band wall" id="questions">
-        <div className="wrap questions">
-          <h2>Questions about buying and licences</h2>
-          <Image className="breakthrough" src={breakthrough} alt="A creeper breaking through the wall" sizes="(max-width: 960px) 80vw, 520px" />
-          <div>
-            <Questions items={questions} />
-            <Link className="button" href="/register">Create account</Link>
-          </div>
         </div>
       </section>
     </>
