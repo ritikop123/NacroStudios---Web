@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { renewMember } from '@/app/actions';
 import { nav } from '@/content/site';
 import { readMember } from '@/lib/member';
 import { Logo } from './Logo';
@@ -15,7 +16,15 @@ export function Navbar() {
   const path = usePathname();
   // Looked up again on every render, so also after logging in or out, which moves to another page.
   const member = useSyncExternalStore(never, readMember, () => undefined);
+  const [, role, name] = member?.match(/^([a-z]+)\.?(.*)$/) ?? [];
+  const nameless = Boolean(role && !name);
+  const [, look] = useState(0);
   const close = () => setOpen(false);
+
+  // Logged in before the button showed the username.
+  useEffect(() => {
+    if (nameless) renewMember().then(() => look((times) => times + 1), () => {});
+  }, [nameless]);
 
   useEffect(() => {
     if (!open) return;
@@ -27,8 +36,6 @@ export function Navbar() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-
-  const [, role, name] = member?.match(/^([a-z]+)\.?(.*)$/) ?? [];
 
   return (
     <header className="navbar" data-open={open}>

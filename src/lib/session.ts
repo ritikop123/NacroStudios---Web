@@ -14,6 +14,9 @@ const secure = process.env.NODE_ENV === 'production';
 const SESSION_COOKIE = secure ? '__Host-session' : 'session';
 const DAYS = 30;
 
+const shared = { path: '/', secure, sameSite: 'lax', maxAge: DAYS * 24 * 60 * 60 } as const;
+const hint = (user: Pick<User, 'role' | 'username'>) => `${user.role}.${user.username}`;
+
 const hash = (token: string) => createHash('sha256').update(token).digest();
 
 /** Who is logged in. Read from the database once per page, so a new role or a closed account counts at once. */
@@ -44,9 +47,14 @@ export async function startSession(user: Pick<User, 'id' | 'role' | 'username'>)
   await query('delete from sessions where user_id = $1 and expires_at < now()', [user.id]);
   await query(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3 * interval '1 day')`, [hash(token), user.id, DAYS]);
   const jar = await cookies();
-  const shared = { path: '/', secure, sameSite: 'lax', maxAge: DAYS * 24 * 60 * 60 } as const;
   jar.set(SESSION_COOKIE, token, { ...shared, httpOnly: true });
-  jar.set(MEMBER_COOKIE, `${user.role}.${user.username}`, shared);
+  jar.set(MEMBER_COOKIE, hint(user), shared);
+}
+
+/** Tells the navbar again who is logged in, for browsers that logged in before it showed the username. */
+export async function renewHint() {
+  const user = await getUser();
+  (await cookies()).set(MEMBER_COOKIE, user ? hint(user) : '', user ? shared : { path: '/', maxAge: 0 });
 }
 
 export async function endSession() {
