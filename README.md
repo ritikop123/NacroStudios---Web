@@ -12,8 +12,9 @@ npm run lint && npm run typecheck
 ```
 
 - `src/content/site.ts` holds the home page wording, product points and questions.
-- `src/content/products.ts` lists what is on `/products/plugins` and `/products/server-setups`. The products, prices and versions there are made up: replace them before launch.
-- `src/content/explore/` holds the page behind each product's Explore button. A page is a list of blocks (headings, text, pictures, YouTube videos, lists, steps, tables, config files), in any order; `blocks.ts` lists them all.
+- `src/content/products.ts` holds the two shop categories. The products are in the database and are edited at `/admin/products`. The six from `database/migrations/004_first_products.sql` are made up: replace or delete them before launch.
+- `src/content/blocks.ts` describes what a product's page is made of. Admins write it in `src/components/admin/RichEditor.tsx`, `src/lib/description.ts` checks it, and `src/components/Blocks.tsx` shows it.
+- `src/app/admin` is the admin dashboard: orders, users, products and who is an admin. Every page and every action there calls `requireAdmin()`. Uploaded pictures are kept in the database and served from `/media/<id>`.
 - `src/app/globals.css` holds the colours, type and layout.
 - `src/components/Story.tsx` lays out the opening and the product sections.
 - `public/pictures` holds the cutout pictures of the chapters.
