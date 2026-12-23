@@ -43,7 +43,7 @@ function arm(side, target, twist = 0) {
 const covering = (side) => arm(side, [side * 1.9, 28.3, 7.6], side * -0.35);
 if (pose === 'wave') { arm(-1, [-14, 34, 3]); arm(1, [8.4, 10, 1.5]); }
 if (pose === 'point') { arm(-1, [-16, 23, 7]); arm(1, [8.4, 10, 1.5]); }
-if (pose === 'cheer') { arm(-1, [-13, 35, 2]); arm(1, [13, 35, 2]); }
+if (pose === 'cheer') { arm(-1, [-13, 35, 2]); arm(1, [10.6, 35, 2]); }
 if (pose === 'hide') { covering(-1); covering(1); }
 if (pose === 'peek') { arm(-1, [-1.6, 23.6, 8]); covering(1); }
 
