@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { logout } from '@/app/actions';
+import { ChangeLogin } from '@/components/ChangeLogin';
 import { profile } from '@/content/account';
 import { query } from '@/lib/db';
 import { requireUser } from '@/lib/session';
@@ -26,6 +27,11 @@ export default async function Profile() {
               <div><dt>{profile.since}</dt><dd>{day.format(since)}</dd></div>
             </dl>
             <form action={logout}><button className="button quiet" type="submit">{profile.logout}</button></form>
+          </section>
+          <section aria-labelledby="security">
+            <h2 id="security">{profile.security}</h2>
+            <ChangeLogin kind="email" name={user.username} email={user.email} />
+            <ChangeLogin kind="password" name={user.username} email={user.email} />
           </section>
         </div>
       </div>

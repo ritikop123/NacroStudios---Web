@@ -41,6 +41,9 @@ export async function requireAdmin(): Promise<User> {
   return user?.role === 'admin' ? user : notFound();
 }
 
+/** How this browser's own session is stored, to keep it when the others end. */
+export const sessionHash = async () => hash((await cookies()).get(SESSION_COOKIE)?.value ?? '');
+
 /** Logs this browser in. Only in actions and route handlers, where cookies can be set. */
 export async function startSession(user: Pick<User, 'id' | 'role' | 'username'>) {
   const token = randomBytes(32).toString('base64url');
