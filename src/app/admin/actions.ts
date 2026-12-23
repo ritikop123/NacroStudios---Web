@@ -18,18 +18,18 @@ export async function saveProduct(id: string | null, stamp: string | null, form:
 
   const values = [
     clean.category, clean.slug, clean.name, clean.summary, clean.points, clean.works, clean.image && JSON.stringify(clean.image), clean.alt,
-    clean.cents, JSON.stringify(clean.facts), JSON.stringify(clean.blocks), clean.serverLimit, clean.status,
+    clean.cents, JSON.stringify(clean.facts), JSON.stringify(clean.blocks), clean.serverLimit, clean.status, JSON.stringify(clean.gallery), clean.video,
   ];
   try {
     return await transaction(async (query): Promise<Result> => {
       const [saved] = id
         ? await query<{ id: string; stamp: string }>(
           `update products set category_id = $1, slug = $2, name = $3, summary = $4, points = $5, works = $6, image = $7, image_alt = $8,
-             price_cents = $9, facts = $10, blocks = $11, server_limit = $12, status = $13
-           where id = $14 and updated_at = $15::timestamptz returning id::text, updated_at::text as stamp`, [...values, id, stamp])
+             price_cents = $9, facts = $10, blocks = $11, server_limit = $12, status = $13, gallery = $14, video = $15
+           where id = $16 and updated_at = $17::timestamptz returning id::text, updated_at::text as stamp`, [...values, id, stamp])
         : await query<{ id: string; stamp: string }>(
-          `insert into products (category_id, slug, name, summary, points, works, image, image_alt, price_cents, facts, blocks, server_limit, status, position)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, (select coalesce(max(position), -1) + 1 from products where category_id = $1))
+          `insert into products (category_id, slug, name, summary, points, works, image, image_alt, price_cents, facts, blocks, server_limit, status, gallery, video, position)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, (select coalesce(max(position), -1) + 1 from products where category_id = $1))
            returning id::text, updated_at::text as stamp`, values);
       if (!saved) return { problem: 'Someone else changed or deleted this product while you had it open. Copy what you need and reload the page.' };
       await query('insert into activity (user_id, action, subject, details) values ($1, $2, $3, $4)',

@@ -61,7 +61,7 @@ export type EditableProduct = FullProduct & { serverLimit: number | null; /** Ch
 export const product = async (id: string) =>
   (await query<EditableProduct>(
     `select id::text, category_id as category, slug, name, summary, points, works, image, image_alt as alt, price_cents as cents, currency, status,
-       facts, blocks, server_limit as "serverLimit", updated_at::text as stamp from products where id = $1`, [id],
+       facts, gallery, video, blocks, server_limit as "serverLimit", updated_at::text as stamp from products where id = $1`, [id],
   ))[0];
 
 export type Totals = { orders: number; cents: number; users: number; online: number; products: number };

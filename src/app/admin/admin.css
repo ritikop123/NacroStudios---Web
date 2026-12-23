@@ -75,15 +75,51 @@ body:has(.admin) .footer { display: none; }
 .plain:disabled { opacity: .4; cursor: default; }
 .pairs { display: grid; justify-items: start; gap: 10px; }
 .pairs > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 8px; width: 100%; }
-.block-editor, .block-editor > ol { display: grid; gap: 14px; }
-.block-editor li { display: grid; gap: 14px; padding: 12px 18px 20px; border-radius: 14px; background: #1a383b; }
-.block-editor header { display: flex; align-items: center; gap: 4px; }
-.block-editor header strong { margin-right: auto; }
-.block-editor fieldset { display: grid; justify-items: stretch; gap: 14px; margin: 0; padding: 14px 16px; border: 1px solid #3d6664; border-radius: 12px; }
-.block-editor fieldset .plain { justify-self: start; }
-.block-editor li > .button { justify-self: start; }
-.add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.add span { margin-right: 6px; font-weight: 600; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: start; gap: 18px; }
+.gallery, .gallery li { display: grid; gap: 10px; }
+.gallery ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.gallery .photo-frame { width: 100%; }
+.modes { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0a1618; }
+.modes button { min-height: 40px; padding: 6px 18px; border: 0; border-radius: 9px; background: none; color: var(--text); font: 600 16px var(--body); cursor: pointer; }
+.modes button[aria-pressed='true'] { background: var(--text); color: var(--ink); }
+.preview { padding: 24px 28px 32px; border-radius: 14px; background: #245251; }
+
+/* The description editor: the page's own look, with a toolbar on top. */
+.rich { border-radius: 14px; background: #245251; }
+.rich > .field-error { padding: 12px 20px 0; }
+.toolbar { position: sticky; top: 84px; z-index: 2; display: grid; gap: 6px; padding: 8px 10px; border-radius: 14px 14px 0 0; background: #1a383b; box-shadow: 0 1px 0 #3d6664; }
+.tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.tool-row > span { margin-inline: 8px 6px; color: var(--soft); }
+.tool-row > button:not(.button, .plain) { display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 500 16px var(--body); cursor: pointer; }
+.tool-row > button:not(.button, .plain):hover:enabled { background: #ffffff1f; }
+.tool-row > button:disabled { opacity: .4; cursor: default; }
+.tool-row > button[aria-pressed='true'] { background: var(--text) !important; color: var(--ink) !important; }
+.tool-row svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tool-row hr { width: 1px; height: 24px; margin: 0 6px; border: 0; background: #4a7a77; }
+.admin .tool-row select:nth-child(n) { width: auto; min-height: 38px; padding: 4px 8px; border-color: transparent; }
+.link-form { gap: 8px; }
+.admin .link-form input:nth-child(n) { flex: 1 1 240px; width: auto; min-height: 42px; }
+.rich .blocks { min-height: 320px; padding: 24px 28px 40px; outline: none; align-content: start; white-space: pre-wrap; }
+.rich .blocks > * { min-width: 0; }
+.rich .is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: #a9c4be; pointer-events: none; }
+.rich [data-drag-handle] { cursor: grab; }
+.rich [data-chosen='true'] .frame, .rich .ProseMirror-selectednode > hr, .rich hr.ProseMirror-selectednode { outline: 3px solid var(--patina); outline-offset: 2px; }
+.rich .react-renderer { display: grid; }
+.rich .react-renderer > figure { margin-block: 8px; }
+.piece { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin .piece input:nth-child(n) { flex: 1 1 180px; width: auto; min-height: 42px; padding: 7px 12px; }
+.rich .code { gap: 12px; padding-top: 12px; }
+.rich .spoiler { display: grid; gap: 12px; padding: 12px 16px 18px; }
+.rich .spoiler > div:last-child { padding: 0 4px; }
+.rich .spoiler > div:last-child > div { display: grid; gap: 14px; }
+.video-still { aspect-ratio: 16 / 9; max-height: 340px; }
+.video-still > * { grid-area: 1 / 1; }
+.video-still img { height: 100%; object-fit: cover; }
+.video-still p { place-self: center; }
+.rich table { table-layout: fixed; }
+.rich tbody :is(th, td):nth-child(n) { width: auto; }
+.rich .selectedCell { background: #6fd0bb40; }
+.rich .ProseMirror-gapcursor::after { border-color: var(--text); }
 .danger { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .danger p { flex-basis: 100%; }
 /* The save bar stays in view, so a long page never hides it. */

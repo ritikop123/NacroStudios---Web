@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Blocks } from '@/components/Blocks';
+import { Showcase } from '@/components/Showcase';
 import { NextStep } from '@/components/NextStep';
 import { Photo } from '@/components/Photo';
+import type { Photo as Source } from '@/content/blocks';
 import { categories } from '@/content/products';
 import { money } from '@/lib/money';
 import { getUser } from '@/lib/session';
@@ -34,8 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { category, product } = await find(params);
-  const { blocks, facts } = product;
-  const poster = blocks.find((block) => block.type === 'picture')?.image ?? product.image;
+  const { blocks, facts, gallery, video } = product;
+  const poster = gallery[0]?.image ?? (blocks.find((block) => block.type === 'picture')?.attrs as Source | undefined) ?? product.image;
   const others = (await listed(category.id)).filter(({ id }) => id !== product.id);
   const about: [string, string][] = [...(product.works ? [['Works on', product.works] as [string, string]] : []), ...facts];
 
@@ -63,6 +65,7 @@ export default async function ProductPage({ params }: Props) {
             </dl>
           </aside>
           <article className="blocks">
+            <Showcase name={product.name} shots={gallery} video={video} poster={poster} />
             <Blocks blocks={blocks} poster={poster} />
           </article>
           {others.length > 0 && <nav className="others" aria-label={`Other ${category.title.toLowerCase()}`}>
