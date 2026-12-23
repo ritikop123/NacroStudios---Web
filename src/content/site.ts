@@ -2,10 +2,11 @@
 import type { StaticImageData } from 'next/image';
 import configs from '../../public/pictures/configs.webp';
 import characters from '../../public/pictures/characters.webp';
+import commandBlock from '../../public/pictures/command-block.webp';
 import menus from '../../public/pictures/menus.webp';
 import optimizations from '../../public/pictures/optimizations.webp';
-import plugins from '../../public/pictures/plugins.webp';
 import setups from '../../public/pictures/setups.webp';
+import steve from '../../public/pictures/steve.webp';
 import folia from '../../public/software/folia.svg';
 import paper from '../../public/software/paper.svg';
 import purpur from '../../public/software/purpur.svg';
@@ -32,8 +33,8 @@ export type Chapter = {
   id: string; title: string; text: string; points?: string[]; software?: Software[]; shot: Shot;
   /** Shown when the browser can't draw the 3D island. */
   picture?: StaticImageData;
-  /** Shown in place of a 3D island. */
-  cutout?: { image: StaticImageData; alt: string };
+  /** Shown in place of a 3D island. The extra picture floats beside the main one. */
+  cutout?: { image: StaticImageData; alt: string; floating?: StaticImageData };
 };
 
 export const chapters: Chapter[] = [
@@ -58,7 +59,8 @@ export const chapters: Chapter[] = [
       { name: 'Purpur', href: 'https://purpurmc.org', logo: purpur },
       { name: 'Folia', href: 'https://papermc.io/software/folia', logo: folia },
     ],
-    picture: plugins, shot: { island: 'plugins', turn: 0.75, tilt: 0.28, distance: 132, height: 40, shift: 0.13 },
+    cutout: { image: steve, alt: 'Steve reading a scroll of code beside a glowing command block', floating: commandBlock },
+    shot: { island: 'menus', turn: 0.75, tilt: 0.28, distance: 170, height: 41 },
   },
   {
     id: 'menus', title: 'Menus',

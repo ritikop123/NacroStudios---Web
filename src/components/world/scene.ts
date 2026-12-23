@@ -8,7 +8,6 @@ import { fragmentShader, vertexShader } from './shader';
 const PLACES: Record<IslandId, [number, number, number]> = {
   setups: [0, 0, 0], plugins: [105, -34, -40], menus: [-40, -80, 70], configs: [-190, -104, -10], optimizations: [-310, -150, -60],
 };
-const IDS = Object.keys(PLACES) as IslandId[];
 const FOV = 30;
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -31,15 +30,16 @@ function faces(data: Uint8Array): BufferGeometry {
   return geometry;
 }
 
-type Options = { canvas: HTMLCanvasElement; chapters: HTMLElement[]; shots: Shot[]; still: boolean; base: string; onReady: () => void };
+type Options = { canvas: HTMLCanvasElement; chapters: HTMLElement[]; shots: Shot[]; covered: boolean[]; still: boolean; base: string; onReady: () => void };
 
 /** Draws the islands and moves the camera along the chapters as the page scrolls. Returns a cleanup function. */
-export async function startWorld({ canvas, chapters, shots, still, base, onReady }: Options) {
+export async function startWorld({ canvas, chapters, shots, covered, still, base, onReady }: Options) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 4, 700);
   const shared = {
     sunColor: { value: new Color(1.5, 1.12, 0.78) }, skyColor: { value: new Color(0.42, 0.62, 0.7) }, time: { value: 0 }, fade: { value: new Vector2(160, 320) },
   };
+  const IDS = [...new Set(shots.map((shot) => shot.island))];
   const builds = {} as Record<IslandId, { value: number }>;
   const meshes: Mesh[] = [];
   let stopped = false, frame = 0, visible = true, ratio = Math.min(devicePixelRatio, 1.75);
@@ -100,13 +100,13 @@ export async function startWorld({ canvas, chapters, shots, still, base, onReady
     camera.position.set(target.x + Math.sin(turn) * Math.cos(tilt) * distance, target.y + Math.sin(tilt) * distance, target.z + Math.cos(turn) * Math.cos(tilt) * distance);
     camera.lookAt(target);
 
-    // The opening has its own picture, so the islands only appear once the visitor scrolls on.
-    canvas.style.opacity = String(ease(clamp(shown * 1.5 - 0.25)));
+    // Chapters with their own picture hide the islands, which fade as the visitor scrolls past.
+    canvas.style.opacity = String(Math.min(...covered.map((hidden, n) => (hidden ? ease(clamp(Math.abs(shown - n) * 1.5 - 0.25)) : 1))));
     // Each island assembles while its chapter is on screen.
     for (const id of IDS) {
       if (!builds[id]) continue;
       if (still) { builds[id].value = 1; continue; }
-      const { top, height: h } = tops[shots.findLastIndex((shot) => shot.island === id)];
+      const { top, height: h } = tops[shots.findIndex((shot, n) => shot.island === id && !covered[n])];
       const wanted = clamp((vh * 0.45 - top) / (vh * 0.45 + (h - vh) * 0.75));
       builds[id].value = mix(builds[id].value, wanted, 1 - Math.exp(-dt * 6));
     }

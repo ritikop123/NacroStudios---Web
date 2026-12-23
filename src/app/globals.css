@@ -61,7 +61,7 @@ img { display: block; max-width: 100%; height: auto; }
 .story { position: relative; background: var(--night); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: radial-gradient(ellipse 58% 62% at 69% 56%, #2f6a68, #17393c 48%, var(--night) 82%); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.chapters { position: relative; margin-top: -100vh; margin-top: -100lvh; }
+.chapters { position: relative; overflow-x: clip; margin-top: -100vh; margin-top: -100lvh; }
 .chapter { height: 230vh; scroll-margin-top: -100px; }
 .chapter:first-child { height: 150vh; }
 .chapter-picture { display: none; }
@@ -72,6 +72,11 @@ img { display: block; max-width: 100%; height: auto; }
 .chapter-text > .cutout { position: absolute; right: min(-1.5vw, (1280px - 100vw) * .4); top: 54%; width: min(46vw, 800px); max-width: none; transform: translateY(-50%); }
 .cutout::before { content: ''; position: absolute; inset: 82% 2% -5%; background: radial-gradient(closest-side, #040b0ccc, transparent); }
 .cutout img { position: relative; width: 100%; }
+/* Steve fades out at the waist, where his picture ends. */
+.chapter-text > .cutout:has(.floating) { right: calc(min(0px, (1440px - 100vw) * .3) + clamp(132px, 11vw, 160px)); top: 53%; width: min(37vw, 46vw - 118px, 66vh, 620px); }
+.cutout:has(.floating)::before { inset: -14% -24% 6%; background: radial-gradient(closest-side, #ff9a3d40, transparent); }
+.cutout:has(.floating) > :not(.floating) { mask-image: linear-gradient(#000 76%, transparent 98%); }
+.cutout > .floating { position: absolute; left: -17%; top: 5%; width: 42%; filter: drop-shadow(0 0 28px #ff8a2a80); }
 .chapter-text p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #dbe8e4; }
 .chapter-text ul { display: grid; gap: 10px; }
 .chapter-text li { display: flex; gap: 12px; }
@@ -174,6 +179,7 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter-text > *, .chapter-text > h1 { max-width: 620px; margin-inline: 24px; position: relative; }
   .chapter-text { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
   .chapter-text > .cutout { position: relative; right: auto; top: auto; order: -1; width: clamp(180px, (100svh - 490px) * 1.33, min(100% - 32px, 560px)); margin-inline: auto; transform: none; }
+  .chapter-text > .cutout:has(.floating) { right: auto; top: auto; left: 6%; width: clamp(144px, (100svh - 500px) * .96, min(76%, 480px)); }
   .chapter-text .button { padding-inline: clamp(12px, 7vw - 11px, 24px); font-size: clamp(15px, 4.1vw, 17px); }
   .chapter-text > .software { position: relative; right: auto; top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; transform: none; }
   .chapter-text .software p { flex-basis: 100%; text-align: left; }
@@ -198,6 +204,7 @@ img { display: block; max-width: 100%; height: auto; }
 @keyframes arrive { from { opacity: 0; translate: 0 28px; } }
 @keyframes rise { from { opacity: 0; translate: 0 56px; } }
 @keyframes pass { 0%, 14% { opacity: 0; translate: 0 70px; } 28%, 72% { opacity: 1; translate: 0 0; } 87%, 100% { opacity: 0; translate: 0 -70px; } }
+@keyframes hover { 50% { translate: 0 -14px; rotate: 2deg; } }
 @keyframes depart { 0%, 62% { opacity: 1; translate: 0 0; } 84%, 100% { opacity: 0; translate: 0 -70px; } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -205,6 +212,7 @@ img { display: block; max-width: 100%; height: auto; }
   .chapter:first-child .chapter-text > :nth-child(2) { animation-delay: .12s; }
   .chapter:first-child .chapter-text > :nth-child(3) { animation-delay: .24s; }
   .chapter:first-child .chapter-text > .cutout { animation-duration: 1.4s; animation-delay: .2s; }
+  .floating { animation: hover 6s ease-in-out infinite; }
 
   @supports (animation-timeline: view()) {
     .story:not([data-mode='still']) .chapter { view-timeline: --chapter; }

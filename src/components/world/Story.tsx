@@ -22,6 +22,7 @@ export function Story() {
         canvas: canvas.current,
         chapters: [...story.current.querySelectorAll<HTMLElement>('.chapter')],
         shots: chapters.map((chapter) => chapter.shot),
+        covered: chapters.map((chapter) => Boolean(chapter.cutout)),
         still: matchMedia('(prefers-reduced-motion: reduce)').matches,
         base: '/world/',
         onReady: () => !cancelled && setMode('live'),
@@ -52,7 +53,8 @@ export function Story() {
               )}
               {chapter.cutout && (
                 <div className="cutout">
-                  <Image src={chapter.cutout.image} alt={chapter.cutout.alt} priority sizes="(max-width: 900px) 92vw, 46vw" />
+                  {chapter.cutout.floating && <Image className="floating" src={chapter.cutout.floating} alt="" sizes="(max-width: 900px) 40vw, 20vw" />}
+                  <Image src={chapter.cutout.image} alt={chapter.cutout.alt} priority={i === 0} sizes="(max-width: 900px) 92vw, 46vw" />
                 </div>
               )}
               {chapter.points && <ul>{chapter.points.map((point) => <li key={point}>{point}</li>)}</ul>}
