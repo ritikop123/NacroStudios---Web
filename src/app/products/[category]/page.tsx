@@ -22,7 +22,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params }: Props) {
   const { id, title, intro, image, buy, products } = await find(params);
-  const shelf = id === 'plugins';
   return (
     <>
       <section className="category">
@@ -41,10 +40,10 @@ export default async function CategoryPage({ params }: Props) {
       </section>
 
       <section className="listings" data-category={id} aria-label={`All ${title.toLowerCase()}`}>
-        <ul className={`wrap ${shelf ? 'shelf' : 'showcase'}`}>
+        <ul className="wrap shelf">
           {products.map((product, i) => (
             <li className="product" key={product.id} id={product.id}>
-              <Image src={product.image} alt={product.alt} priority={i === 0} sizes={shelf ? '(max-width: 700px) 92vw, 30vw' : '(max-width: 900px) 92vw, 54vw'} />
+              <Image src={product.image} alt={product.alt} priority={i === 0} sizes="(max-width: 700px) 92vw, 30vw" />
               <div>
                 <h2>{product.name}</h2>
                 <p>{product.text}</p>
