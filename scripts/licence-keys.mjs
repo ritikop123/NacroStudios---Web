@@ -6,8 +6,9 @@
 //   • a PUBLIC key  — you bake this into the DupeDetective plugin (./bake-key.sh "<public key>"),
 //                     so the plugin trusts only grants this website signs.
 //   • a PRIVATE key — the website signs with this. Keep it secret. Set it as LICENCE_PRIVATE_KEY,
-//                     both on Cloudflare (`npx wrangler secret put LICENCE_PRIVATE_KEY`) and, for
-//                     local testing, in a .dev.vars file (git-ignored).
+//                     on Cloudflare (`npx wrangler secret put LICENCE_PRIVATE_KEY`); for local
+//                     testing, in a git-ignored .env.local (for `npm run dev`) or .dev.vars
+//                     (for `npm run preview`).
 //
 // Run it once and keep the output safe. If you lose the private key, every sold copy that was baked
 // with the matching public key stops renewing its licence, so make a new pair and rebuild the plugin.
@@ -23,6 +24,7 @@ console.log('\n=== PRIVATE key — keep this secret ===');
 console.log('Set it on Cloudflare:   npx wrangler secret put LICENCE_PRIVATE_KEY');
 console.log('(paste the line below when it asks for the value)');
 console.log(priv);
-console.log('\nFor local testing, create a file called .dev.vars next to wrangler.jsonc with:');
+console.log('\nFor `npm run dev`, create a git-ignored .env.local in the project root with:');
 console.log('LICENCE_PRIVATE_KEY=' + priv);
-console.log('\nDo not commit the private key or .dev.vars to git.\n');
+console.log('(For `npm run preview`, put the same line in a .dev.vars file next to wrangler.jsonc.)');
+console.log('\nDo not commit the private key, .env.local or .dev.vars to git.\n');

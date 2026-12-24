@@ -44,13 +44,15 @@ The check endpoint is **`POST /api/licence/check`**. Set the plugin's `license.u
    needed — this website replaces it.)
 
 3. **Give the website the private key.**
-   - On Cloudflare: `npx wrangler secret put LICENCE_PRIVATE_KEY` and paste the private key.
-   - For local testing (`npm run dev` / `npm run preview`): put it in a git-ignored `.dev.vars`
-     file next to `wrangler.jsonc`:
+   - On Cloudflare (live): `npx wrangler secret put LICENCE_PRIVATE_KEY` and paste the private key.
+   - For `npm run dev`: put it in a git-ignored `.env.local` file in the project root:
 
      ```
      LICENCE_PRIVATE_KEY=<the private key>
      ```
+
+   - For `npm run preview` (the Cloudflare runtime locally): put the same line in a git-ignored
+     `.dev.vars` file next to `wrangler.jsonc`.
 
 Keep the private key secret and backed up. If it is lost, every sold copy baked with the matching
 public key stops renewing — make a new pair and rebuild the plugin.
