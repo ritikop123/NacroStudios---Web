@@ -73,11 +73,11 @@ export const totals = async () =>
        (select count(distinct s.user_id)::int from sessions s join users u on u.id = s.user_id where s.expires_at > now() and u.disabled_at is null) as online,
        (select count(*)::int from products where status = 'published') as products`))[0];
 
-export type Activity = { id: string; action: string; name: string | null; by: string | null; at: Date };
+export type Activity = { id: string; action: string; name: string | null; status: string | null; by: string | null; at: Date };
 /** The latest changes made in the dashboard. */
 export const activity = () =>
   query<Activity>(
-    `select a.id::text, a.action, a.details->>'name' as name, u.username as by, a.created_at as at
+    `select a.id::text, a.action, a.details->>'name' as name, a.details->>'status' as status, u.username as by, a.created_at as at
      from activity a left join users u on u.id = a.user_id where a.action like 'admin.%' order by a.created_at desc, a.id desc limit 8`);
 
 export type LicenceStatus = 'active' | 'suspended' | 'revoked';

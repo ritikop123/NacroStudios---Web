@@ -5,14 +5,17 @@ import { type Activity, activity, orders, totals } from '@/lib/admin';
 import { money } from '@/lib/money';
 import { requireAdmin } from '@/lib/session';
 
-const did: Record<string, (name: string) => string> = {
-  'admin.product.added': (name) => `added ${name}`,
-  'admin.product.saved': (name) => `changed ${name}`,
-  'admin.product.deleted': (name) => `deleted ${name}`,
-  'admin.user.promoted': (name) => `made ${name} an admin`,
-  'admin.user.demoted': (name) => `removed ${name} as an admin`,
+const licenceStatus: Record<string, string> = { active: 'reactivated a licence', suspended: 'paused a licence', revoked: 'revoked a licence' };
+const did: Record<string, (c: Activity) => string> = {
+  'admin.product.added': (c) => `added ${c.name ?? 'something'}`,
+  'admin.product.saved': (c) => `changed ${c.name ?? 'something'}`,
+  'admin.product.deleted': (c) => `deleted ${c.name ?? 'something'}`,
+  'admin.user.promoted': (c) => `made ${c.name ?? 'someone'} an admin`,
+  'admin.user.demoted': (c) => `removed ${c.name ?? 'someone'} as an admin`,
+  'admin.licence.granted': (c) => `granted a licence to ${c.name ?? 'a customer'}`,
+  'admin.licence.status': (c) => licenceStatus[c.status ?? ''] ?? 'changed a licence',
 };
-const sentence = ({ action, name, by }: Activity) => `${by ?? 'A deleted account'} ${did[action]?.(name ?? 'something') ?? action}`;
+const sentence = (change: Activity) => `${change.by ?? 'A deleted account'} ${did[change.action]?.(change) ?? change.action}`;
 
 export default async function Overview() {
   await requireAdmin();
