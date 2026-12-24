@@ -2,7 +2,8 @@
 
 import { requireAdmin } from '@/lib/session';
 import { rowId } from '@/lib/admin';
-import { transaction } from '@/lib/db';
+import { query, transaction } from '@/lib/db';
+import { grantLicence } from '@/lib/licence';
 import { cleanProduct, type ProductForm } from '@/lib/product-form';
 
 export type Result = { problem: string } | { id: string; slug: string; stamp: string };
@@ -78,4 +79,42 @@ export async function setAdmin(id: string, admin: boolean): Promise<{ problem?: 
     await query('insert into activity (user_id, action, subject, details) values ($1, $2, $3, $4)', [me.id, admin ? 'admin.user.promoted' : 'admin.user.demoted', `user:${id}`, JSON.stringify({ name: user.username })]);
     return {};
   });
+}
+
+export type GrantResult = { problem: string } | { ok: true; key: string };
+
+/** Gives an account a licence for a product by hand, with no order behind it. For support and testing before checkout exists. */
+export async function grantLicenceByHand(typed: { email: string; productId: string; serverLimit?: string }): Promise<GrantResult> {
+  const admin = await requireAdmin();
+  const email = (typeof typed?.email === 'string' ? typed.email : '').trim();
+  const productId = typeof typed?.productId === 'string' ? typed.productId : '';
+  if (!email) return { problem: 'Enter the customer\'s email address.' };
+  if (!rowId(productId)) return { problem: 'Choose a product.' };
+  const limit = typed?.serverLimit ? Number.parseInt(typed.serverLimit, 10) : undefined;
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 100)) return { problem: 'The server limit must be a whole number between 1 and 100.' };
+
+  const [user] = await query<{ id: string; username: string }>('select id::text, username from users where lower(email) = lower($1)', [email]);
+  if (!user) return { problem: `No account uses ${email}. The customer needs to register first.` };
+  try {
+    const licence = await grantLicence({ userId: user.id, productId, serverLimit: limit });
+    await query('insert into activity (user_id, action, subject, details) values ($1, $2, $3, $4)',
+      [admin.id, 'admin.licence.granted', `licence:${licence.id}`, JSON.stringify({ name: user.username })]);
+    return { ok: true, key: licence.key };
+  } catch (error) {
+    if (code(error) === '23503') return { problem: 'That product no longer exists.' };
+    console.error('Grant licence failed:', error);
+    return { problem: 'Something went wrong. Try again in a moment.' };
+  }
+}
+
+const LICENCE_STATES = ['active', 'suspended', 'revoked'] as const;
+/** Pauses, resumes or revokes a licence. The plugin applies the change on the server's next restart. */
+export async function setLicenceStatus(id: string, status: (typeof LICENCE_STATES)[number]): Promise<{ problem?: string }> {
+  const admin = await requireAdmin();
+  if (!rowId(id) || !LICENCE_STATES.includes(status)) return { problem: 'This licence no longer exists.' };
+  const [changed] = await query<{ id: string }>('update licences set status = $2 where id = $1 returning id::text', [id, status]);
+  if (!changed) return { problem: 'This licence no longer exists.' };
+  await query('insert into activity (user_id, action, subject, details) values ($1, $2, $3, $4)',
+    [admin.id, 'admin.licence.status', `licence:${id}`, JSON.stringify({ status })]);
+  return {};
 }

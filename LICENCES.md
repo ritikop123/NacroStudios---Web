@@ -1,0 +1,73 @@
+# Plugin licences
+
+How the website hands out and checks licences for plugins that need one (right now, DupeDetective).
+
+The flow is the same one DupeDetective already uses, moved into this website so everything lives in
+one place: the licence keys and the servers they run on are kept in the `nacro` database, and
+customers manage them in the **Client area** instead of a separate portal.
+
+## How it works
+
+1. A customer buys a plugin (checkout is not built yet — for now an admin grants a licence by hand at
+   **/admin/licences**). This creates a **licence key** in the database, tied to their account.
+2. The customer opens the **Client area**, copies their key into the plugin's `config.yml`, and adds
+   their server's **IP and port** (up to the licence's server limit).
+3. When their Minecraft server starts, the plugin sends the website the key + its port. The website
+   reads the server's real IP from Cloudflare's `CF-Connecting-IP` header, checks the key, status, IP
+   and port, and replies with a **signed** yes/no (Ed25519). The plugin trusts only replies signed by
+   our key, so a fake licence server can't unlock it.
+4. The plugin keeps the signed "yes" on disk. If the website is ever unreachable at startup, the
+   plugin keeps working for a few days on that saved copy (offline grace), then stops.
+5. Pausing or revoking a licence at **/admin/licences** takes effect on the customer's next restart —
+   it never cuts off a game that is already running.
+
+The check endpoint is **`POST /api/licence/check`**. Set the plugin's `license.url` in `config.yml` to
+`https://YOUR-DOMAIN/api/licence/check`.
+
+## One-time setup
+
+1. **Make the signing keys** (once, on your own machine):
+
+   ```
+   node scripts/licence-keys.mjs
+   ```
+
+   It prints a **public** key and a **private** key.
+
+2. **Bake the public key into the plugin.** In the DupeDetective plugin project:
+
+   ```
+   ./bake-key.sh "<the public key>"
+   ```
+
+   Then build and sell the resulting `-secure.jar`. (The plugin's bundled licence server is no longer
+   needed — this website replaces it.)
+
+3. **Give the website the private key.**
+   - On Cloudflare: `npx wrangler secret put LICENCE_PRIVATE_KEY` and paste the private key.
+   - For local testing (`npm run dev` / `npm run preview`): put it in a git-ignored `.dev.vars`
+     file next to `wrangler.jsonc`:
+
+     ```
+     LICENCE_PRIVATE_KEY=<the private key>
+     ```
+
+Keep the private key secret and backed up. If it is lost, every sold copy baked with the matching
+public key stops renewing — make a new pair and rebuild the plugin.
+
+## Which products need a licence
+
+A product needs a licence when its **server limit** is set (in the product editor). Products with no
+server limit are sold without one. A licence's server limit is copied from the product when the
+licence is created.
+
+## Notes
+
+- The signed reply is tied to the exact key, server IP and port, so it can't be moved to another
+  server or forged.
+- Offline grace is 7 days (`LICENCE_TTL_DAYS` in `src/lib/licence-check.ts`), matching the plugin's
+  default.
+- A genuine outage (missing key, database down) is answered with a non-JSON 503 on purpose, so the
+  plugin treats the website as unreachable and falls back to offline grace rather than stopping.
+- `issueLicencesForOrder(orderId)` in `src/lib/licence.ts` is what the checkout will call once a
+  payment is confirmed; it is safe to call more than once for the same order.

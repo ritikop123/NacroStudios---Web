@@ -80,6 +80,31 @@ export const activity = () =>
     `select a.id::text, a.action, a.details->>'name' as name, u.username as by, a.created_at as at
      from activity a left join users u on u.id = a.user_id where a.action like 'admin.%' order by a.created_at desc, a.id desc limit 8`);
 
+export type LicenceStatus = 'active' | 'suspended' | 'revoked';
+export type LicenceRow = {
+  id: string; key: string; status: LicenceStatus; product: string; category: string; slug: string;
+  username: string; email: string; userId: string; serverLimit: number; servers: number; byHand: boolean; created: Date;
+};
+
+/** Licences for the admin dashboard, newest first, filterable by status, product or the holder's name/email. */
+export const licences = (filter: { status?: string; search?: string; page?: number } = {}) =>
+  query<LicenceRow>(
+    `select l.id::text, l.licence_key as key, l.status, p.name as product, p.category_id as category, p.slug,
+       u.username, u.email, u.id::text as "userId", l.server_limit as "serverLimit",
+       (select count(*)::int from licence_servers s where s.licence_id = l.id) as servers,
+       l.order_item_id is null as "byHand", l.created_at as created
+     from licences l join products p on p.id = l.product_id join users u on u.id = l.user_id
+     where ($1::text is null or l.status = $1)
+       and ($2::text is null or u.username ilike $2 or u.email ilike $2 or l.licence_key ilike $2)
+     order by l.created_at desc, l.id desc ${page(filter.page ?? 1)}`,
+    [filter.status ?? null, filter.search ? like(filter.search) : null],
+  );
+
+/** Products a licence can be granted for: those that need one (a server limit) and aren't retired. */
+export const licenceProducts = () =>
+  query<{ id: string; name: string; serverLimit: number }>(
+    `select id::text, name, server_limit as "serverLimit" from products where server_limit is not null and status <> 'retired' order by name`);
+
 /** A row's number from the address bar, or undefined when it can't be one. */
 export const rowId = (text: string) => (/^[1-9]\d{0,17}$/.test(text) ? text : undefined);
 
