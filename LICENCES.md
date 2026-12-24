@@ -32,7 +32,9 @@ The check endpoint is **`POST /api/licence/check`**. Set the plugin's `license.u
    node scripts/licence-keys.mjs
    ```
 
-   It prints a **public** key and a **private** key.
+   It shows the **public** key on screen and copies the **private** key to your clipboard — the
+   private key is never printed, so you can't paste it somewhere public by accident. (If there's no
+   clipboard, it writes the private key to a git-ignored `.env.local` instead.)
 
 2. **Bake the public key into the plugin.** In the DupeDetective plugin project:
 
@@ -43,8 +45,10 @@ The check endpoint is **`POST /api/licence/check`**. Set the plugin's `license.u
    Then build and sell the resulting `-secure.jar`. (The plugin's bundled licence server is no longer
    needed — this website replaces it.)
 
-3. **Give the website the private key.**
-   - On Cloudflare (live): `npx wrangler secret put LICENCE_PRIVATE_KEY` and paste the private key.
+3. **Give the website the private key** (it's on your clipboard from step 1).
+   - On Cloudflare (live): the Worker's **Settings → Variables and Secrets → Add**, name it
+     `LICENCE_PRIVATE_KEY`, paste the private key, mark it a Secret, and save. (Or
+     `npx wrangler secret put LICENCE_PRIVATE_KEY` and paste it.)
    - For `npm run dev`: put it in a git-ignored `.env.local` file in the project root:
 
      ```
