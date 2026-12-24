@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nacrostudios",
+  // Must match the Worker's name in the Cloudflare dashboard, or its builds deploy to the wrong place.
+  "name": "nacrostudios---web",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],

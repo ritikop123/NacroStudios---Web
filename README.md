@@ -33,6 +33,8 @@ npm run lint && npm run typecheck
 
 The site is built for Cloudflare Workers with [OpenNext](https://opennext.js.org/cloudflare) and reaches the database through Hyperdrive (`wrangler.jsonc`). `npm run preview` runs that build locally against `npm run dev`'s database, and `npm run deploy` puts it online.
 
+Cloudflare also deploys by itself when the production branch changes (Workers Builds, Worker `nacrostudios---web`). Its settings under Settings > Build must be: build command `npx opennextjs-cloudflare build`, deploy command `npx wrangler deploy`. Without the build command the deploy stops, because nothing has been built.
+
 ## Database
 
 PostgreSQL. `database/migrations` holds the tables, and `database/migrate.sh` applies the files a database does not have yet. Add a new numbered file for each change instead of editing one that has been applied.
