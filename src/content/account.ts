@@ -77,7 +77,47 @@ export const area = {
   bought: 'Your purchases',
   empty: 'You haven’t bought anything yet.',
   shop: 'View products',
+  licences: {
+    title: 'Your licences',
+    empty: 'Your plugin licences will appear here once you buy one.',
+    key: 'Licence key',
+    keyNote: 'Paste this into the plugin’s config.yml as your licence key.',
+    download: 'Download',
+    noDownload: 'The download will appear here.',
+    servers: 'Your servers',
+    serversNote: (limit: number) =>
+      `Add the public IP and port of each Minecraft server this licence runs on. You can use up to ${limit} ${limit === 1 ? 'server' : 'servers'}. Changes take effect when you restart that server.`,
+    label: 'Name (optional)',
+    ip: 'Server IP',
+    port: 'Port',
+    add: 'Add server',
+    adding: 'Adding…',
+    save: 'Save',
+    saving: 'Saving…',
+    remove: 'Remove',
+    removing: 'Removing…',
+    full: 'This licence already has all its servers. Remove one to add another.',
+    lastSeen: 'Last checked in',
+    never: 'Not yet',
+    status: { active: 'Active', suspended: 'Suspended', revoked: 'Revoked' },
+    suspendedNote: 'This licence is paused. Contact us if you think this is a mistake.',
+    revokedNote: 'This licence has been revoked.',
+  },
 };
+
+/** What can go wrong when a customer edits a server on a licence. */
+export const serverProblems = {
+  badIp: 'Enter a valid server IP address, like 203.0.113.5 or an IPv6 address.',
+  badPort: 'Enter a port between 1 and 65535.',
+  longLabel: 'Keep the name under 40 characters.',
+  full: 'This licence already has all its servers. Remove one to add another.',
+  duplicate: 'This server is already on the licence.',
+  gone: 'This licence or server is no longer here. Reload the page.',
+  notYours: 'This licence is not on your account.',
+  locked: 'This licence is paused or revoked, so its servers can’t be changed.',
+  failed: 'Something went wrong on our side. Try again in a moment.',
+};
+export type ServerProblem = keyof typeof serverProblems;
 
 export const profile = {
   title: 'Your profile',
