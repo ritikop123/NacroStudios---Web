@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="wrap">
           <aside className="deal" aria-label={`Buy ${product.name}`}>
             <strong>{money(product.cents, product.currency)}</strong>
-            <Link className="button" href="/register">{category.buy}</Link>
+            <Link className="button" href={`/checkout/${category.id}/${product.slug}`} prefetch={false}>{category.buy}</Link>
             <dl>
               {about.map(([name, value], i) => <div key={i}><dt>{name}</dt><dd>{value}</dd></div>)}
             </dl>

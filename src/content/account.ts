@@ -74,6 +74,8 @@ export type Problem = (typeof problems)[ProblemName];
 export const area = {
   title: 'Client area',
   text: 'Everything you buy from NacroStudios shows up here.',
+  waiting: 'Not paid yet',
+  open: 'Open order',
   bought: 'Your purchases',
   empty: 'You haven’t bought anything yet.',
   shop: 'View products',

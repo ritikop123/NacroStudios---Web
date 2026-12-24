@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/session';
 import { rowId } from '@/lib/admin';
 import { query, transaction } from '@/lib/db';
 import { grantLicence } from '@/lib/licence';
+import { type ByHand, giveTransfer, paidByHand, putAside } from '@/lib/payments';
 import { cleanProduct, type ProductForm } from '@/lib/product-form';
 
 export type Result = { problem: string } | { id: string; slug: string; stamp: string };
@@ -117,4 +118,24 @@ export async function setLicenceStatus(id: string, status: (typeof LICENCE_STATE
   await query('insert into activity (user_id, action, subject, details) values ($1, $2, $3, $4)',
     [admin.id, 'admin.licence.status', `licence:${id}`, JSON.stringify({ status })]);
   return {};
+}
+
+/** Uses money that arrived for an order it did not match by itself. */
+export async function settleTransfer(id: string, order: string): Promise<ByHand> {
+  const admin = await requireAdmin();
+  const number = rowId(String(order).trim().replace(/^#/, ''));
+  if (!number || !rowId(id)) return { problem: 'Enter the number of the order this pays for.' };
+  return giveTransfer(admin, id, number);
+}
+
+/** Takes money that arrived off the list, when it was not for an order or was sent back. */
+export async function dismissTransfer(id: string): Promise<ByHand> {
+  await requireAdmin();
+  return rowId(id) ? putAside(id) : {};
+}
+
+/** Marks an order paid after the admin checked the transaction themselves. */
+export async function confirmOrder(id: string, transaction: string): Promise<ByHand> {
+  const admin = await requireAdmin();
+  return rowId(id) ? paidByHand(admin, id, String(transaction)) : { problem: 'This order no longer exists.' };
 }

@@ -47,7 +47,7 @@ function react(page: Page, field: Field | undefined, values: Values, shown: bool
   return { line: page === 'register' ? says.newPassword : says.password, pose: 'hide' };
 }
 
-export function AccountForm({ page }: { page: Page }) {
+export function AccountForm({ page, next }: { page: Page; /** The page to go to afterwards. */ next?: string }) {
   const words = pages[page];
   const fields: Field[] = page === 'register' ? ['name', 'email', 'password'] : ['email', 'password'];
   const [values, setValues] = useState<Values>({ name: '', email: '', password: '' });
@@ -92,7 +92,7 @@ export function AccountForm({ page }: { page: Page }) {
     startSending(async () => {
       try {
         // Comes back only when refused: otherwise the server moves on to the account page.
-        const refusal = await (page === 'register' ? register(typed) : login(typed));
+        const refusal = await (page === 'register' ? register({ ...typed, next }) : login({ ...typed, next }));
         if (!refusal) return;
         if (refusal.field) show({ [refusal.field]: problems[refusal.problem] });
         else setRefused(problems[refusal.problem]);
@@ -145,7 +145,7 @@ export function AccountForm({ page }: { page: Page }) {
             <button className="button" type="submit" aria-disabled={busy}>{busy ? words.busy : words.button}</button>
             <p className="entry-status" role="status">{refused?.note}</p>
           </form>
-          <p className="entry-other">{words.other.ask} <Link href={words.other.href}>{words.other.label}</Link></p>
+          <p className="entry-other">{words.other.ask} <Link href={next ? `${words.other.href}?next=${encodeURIComponent(next)}` : words.other.href}>{words.other.label}</Link></p>
         </div>
 
         {/* Hidden from screen readers, which get the same problems from the notes under the boxes. */}

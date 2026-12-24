@@ -55,8 +55,7 @@ export default async function CategoryPage({ params }: Props) {
                 </ul>
                 {product.works && <p className="works">Works on {product.works}</p>}
                 <div className="buy">
-                  {/* Buying starts with an account. The checkout goes here once there is one. */}
-                  <Link className="button" href="/register" aria-label={`${buy}: ${product.name}`}>{buy}</Link>
+                  <Link className="button" href={`/checkout/${id}/${product.slug}`} prefetch={false} aria-label={`${buy}: ${product.name}`}>{buy}</Link>
                   <Link className="button quiet" href={`/products/${id}/${product.slug}`} aria-label={`Explore ${product.name}`}>Explore</Link>
                 </div>
               </div>

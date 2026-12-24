@@ -14,10 +14,13 @@ const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US'
 
 export default async function ClientArea() {
   const user = await requireUser();
-  const [bought, licences] = await Promise.all([
+  const [bought, waiting, licences] = await Promise.all([
     query<{ id: string; name: string; price_cents: number; currency: string; paid_at: Date }>(
       `select order_items.id, name, price_cents, currency, paid_at from order_items join orders on orders.id = order_id
        where user_id = $1 and status = 'paid' order by paid_at desc, order_items.id`, [user.id]),
+    query<{ id: string; name: string; cents: number; currency: string }>(
+      `select orders.id::text, name, total_cents as cents, currency from order_items join orders on orders.id = order_id
+       where user_id = $1 and status = 'pending' order by orders.id desc limit 5`, [user.id]),
     licencesOf(user.id),
   ]);
 
@@ -70,6 +73,16 @@ export default async function ClientArea() {
           </section>
 
           <section aria-labelledby="bought">
+            {waiting.length > 0 && (
+              <>
+                <h2>{area.waiting}</h2>
+                <ul className="area-list">
+                  {waiting.map((order) => (
+                    <li key={order.id}><strong>{order.name}</strong><span>{money(order.cents, order.currency)}</span><Link href={`/orders/${order.id}`}>{area.open}</Link></li>
+                  ))}
+                </ul>
+              </>
+            )}
             <h2 id="bought">{area.bought}</h2>
             {bought.length ? (
               <ul className="area-list">

@@ -167,3 +167,8 @@ body:has(.admin) .footer { display: none; }
 .rows th small a { color: var(--soft); text-underline-offset: 3px; }
 .rows th small a:hover { color: var(--patina); }
 @media (min-width: 620px) { .grant-fields { grid-template-columns: 2fr 2fr 1fr; align-items: end; } }
+
+/* Payments */
+form.access { justify-content: flex-start; }
+.admin .order-number:nth-child(n) { width: 104px; min-height: 42px; }
+.admin .field-error { color: #ffb3a3; }
