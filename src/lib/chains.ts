@@ -103,12 +103,14 @@ const BACK = 9000;
 const SETTLED = 15;
 /** Faster than the chain really is, so that no block is missed. */
 const SECONDS_PER_BLOCK = 0.2;
+/** Read as well, in case our clock is a little off. */
+const SPARE = 600;
 
 async function bsc({ addresses, since, block }: Ask): Promise<Scan> {
   const places = [...(process.env.BSC_RPC_URL ? [process.env.BSC_RPC_URL] : []), 'https://bsc-rpc.publicnode.com', 'https://rpc-bnb.blockmachine.io'];
   return firstOf(places, async (place) => {
     const top = Number(await node<string>(place, 'eth_blockNumber', [])) - SETTLED;
-    const earliest = top - Math.ceil((Date.now() - since.getTime()) / 1000 / SECONDS_PER_BLOCK);
+    const earliest = top - Math.ceil((Date.now() - since.getTime()) / 1000 / SECONDS_PER_BLOCK) - SPARE;
     const from = Math.max(block + 1, earliest, top - BACK);
     if (block && from > block + 1 && earliest <= block) console.error(`BEP20: blocks ${block + 1} to ${from - 1} were not checked for payments.`);
     const transfers: Transfer[] = [];
