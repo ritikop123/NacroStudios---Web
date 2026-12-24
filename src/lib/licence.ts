@@ -21,8 +21,6 @@ export type Licence = {
   expiresAt: Date | null;
   createdAt: Date;
   servers: LicenceServer[];
-  /** The newest published download for this product, if there is one yet. */
-  download: { version: string; releaseId: string } | null;
 };
 
 // Readable groups, from letters and digits that are hard to mix up (no O/0, I/1). 20 characters
@@ -88,17 +86,12 @@ const serversOf = `coalesce((
   select json_agg(json_build_object('id', s.id::text, 'label', s.label, 'ip', host(s.ip), 'port', s.port, 'lastSeen', s.last_seen_at) order by s.id)
   from licence_servers s where s.licence_id = l.id), '[]')`;
 
-const downloadOf = `(
-  select json_build_object('version', r.version, 'releaseId', r.id::text)
-  from releases r where r.product_id = l.product_id and r.published_at is not null
-  order by r.published_at desc, r.id desc limit 1)`;
-
-/** Every licence an account holds, newest first, with its servers and latest download. */
+/** Every licence an account holds, newest first, with its servers. */
 export async function licencesOf(userId: string): Promise<Licence[]> {
   return query<Licence>(
     `select l.id::text, l.licence_key as key, l.product_id::text as "productId", p.name as product, p.category_id as category, p.slug,
        l.server_limit as "serverLimit", l.status, l.expires_at as "expiresAt", l.created_at as "createdAt",
-       ${serversOf} as servers, ${downloadOf} as download
+       ${serversOf} as servers
      from licences l join products p on p.id = l.product_id
      where l.user_id = $1 order by l.created_at desc, l.id desc`,
     [userId],

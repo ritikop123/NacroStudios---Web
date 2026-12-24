@@ -5,7 +5,7 @@ import { CoinPicker } from '@/components/CoinPicker';
 import { FreeButton } from '@/components/FreeButton';
 import { Photo } from '@/components/Photo';
 import { checkout, coins } from '@/content/coins';
-import { money } from '@/lib/money';
+import { price } from '@/lib/money';
 import { getUser } from '@/lib/session';
 import { productAt } from '@/lib/shop';
 
@@ -32,7 +32,7 @@ export default async function Checkout({ params }: { params: Promise<{ category:
             {product.image && <Photo image={product.image} alt={product.alt} sizes="280px" />}
             <h2>{product.name}</h2>
             <p>{product.summary}</p>
-            <dl className="area-list"><div><dt>Total</dt><dd><strong>{money(product.cents, product.currency)}</strong></dd></div></dl>
+            <dl className="area-list"><div><dt>Total</dt><dd><strong>{price(product.cents, product.currency)}</strong></dd></div></dl>
           </section>
         </div>
       </div>

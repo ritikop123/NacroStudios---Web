@@ -4,16 +4,22 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Blocks } from '@/components/Blocks';
 import { Showcase } from '@/components/Showcase';
+import { Download } from '@/components/Download';
+import { Updates } from '@/components/Updates';
 import { NextStep } from '@/components/NextStep';
 import { Photo } from '@/components/Photo';
 import type { Photo as Source } from '@/content/blocks';
-import { categories } from '@/content/products';
-import { money } from '@/lib/money';
+import { updates } from '@/content/files';
+import { categories, freeLabel } from '@/content/products';
+import { price } from '@/lib/money';
+import { mayDownload, releasesOf } from '@/lib/releases';
 import { getUser } from '@/lib/session';
 import { listed, productAt } from '@/lib/shop';
 
 // Products change in the dashboard, so every visit asks the database.
 export const dynamic = 'force-dynamic';
+
+const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 
 type Props = { params: Promise<{ category: string; product: string }> };
 
@@ -38,8 +44,17 @@ export default async function ProductPage({ params }: Props) {
   const { category, product } = await find(params);
   const { blocks, facts, gallery, video } = product;
   const poster = gallery[0]?.image ?? (blocks.find((block) => block.type === 'picture')?.attrs as Source | undefined) ?? product.image;
-  const others = (await listed(category.id)).filter(({ id }) => id !== product.id);
-  const about: [string, string][] = [...(product.works ? [['Works on', product.works] as [string, string]] : []), ...facts];
+  const [all, releases, user] = await Promise.all([listed(category.id), releasesOf(product.id), getUser()]);
+  const others = all.filter(({ id }) => id !== product.id);
+  const latest = releases.at(0);
+  const theirs = Boolean(latest && user && await mayDownload(user, product.id));
+  const free = product.cents === 0;
+  const about: [string, string][] = [
+    ...(product.works ? [['Works on', product.works] as [string, string]] : []),
+    // The real version wins over one typed by hand.
+    ...(latest ? [['Version', latest.version], ['Updated', day.format(latest.at)]] as [string, string][] : []),
+    ...facts.filter(([name]) => !latest || !['version', 'updated'].includes(name.trim().toLowerCase())),
+  ];
 
   return (
     <>
@@ -58,8 +73,9 @@ export default async function ProductPage({ params }: Props) {
       <section className="listings explore" data-category={category.id}>
         <div className="wrap">
           <aside className="deal" aria-label={`Buy ${product.name}`}>
-            <strong>{money(product.cents, product.currency)}</strong>
-            <Link className="button" href={`/checkout/${category.id}/${product.slug}`} prefetch={false}>{category.buy}</Link>
+            <strong>{price(product.cents, product.currency)}</strong>
+            {theirs && latest && <Download release={latest.id} label={`${updates.download} ${latest.version}`} />}
+            {!(theirs && free) && <Link className={theirs ? 'button quiet' : 'button'} href={`/checkout/${category.id}/${product.slug}`} prefetch={false}>{free ? freeLabel : theirs ? 'Buy another' : category.buy}</Link>}
             <dl>
               {about.map(([name, value], i) => <div key={i}><dt>{name}</dt><dd>{value}</dd></div>)}
             </dl>
@@ -67,6 +83,7 @@ export default async function ProductPage({ params }: Props) {
           <article className="blocks">
             <Showcase name={product.name} shots={gallery} video={video} poster={poster} />
             <Blocks blocks={blocks} poster={poster} />
+            <Updates releases={releases} />
           </article>
           {others.length > 0 && <nav className="others" aria-label={`Other ${category.title.toLowerCase()}`}>
             <h2>Other {category.title.toLowerCase()}</h2>
@@ -74,7 +91,7 @@ export default async function ProductPage({ params }: Props) {
               <Link key={other.id} href={`/products/${category.id}/${other.slug}`}>
                 {other.image && <Photo image={other.image} alt="" sizes="140px" />}
                 <span><b>{other.name}</b>{other.summary}</span>
-                <strong>{money(other.cents, other.currency)}</strong>
+                <strong>{price(other.cents, other.currency)}</strong>
               </Link>
             ))}
           </nav>}

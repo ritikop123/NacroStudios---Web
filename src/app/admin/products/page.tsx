@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Photo } from '@/components/Photo';
 import { categories } from '@/content/products';
 import { products } from '@/lib/admin';
-import { money } from '@/lib/money';
+import { price } from '@/lib/money';
 import { requireAdmin } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Products' };
@@ -23,7 +23,7 @@ export default async function Products() {
             <div className="heading"><h2>{category.title}</h2><Link className="button small" href={`/admin/products/new?category=${category.id}`}>Add {category.one}</Link></div>
             {rows.length ? (
               <table className="rows">
-                <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col" className="number">Sold</th><th scope="col" className="number">Price</th></tr></thead>
+                <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Download</th><th scope="col" className="number">Sold</th><th scope="col" className="number">Price</th></tr></thead>
                 <tbody>
                   {rows.map((product) => (
                     <tr key={product.id}>
@@ -34,8 +34,9 @@ export default async function Products() {
                         </span>
                       </th>
                       <td data-label="Status"><span className="tag" data-tone={product.status}>{names[product.status]}</span></td>
+                      <td data-label="Download"><Link href={`/admin/products/${product.id}/updates`} aria-label={`${product.version ? 'Update' : 'Add file for'} ${product.name}`}>{product.version ? 'Update' : 'Add file'}</Link>{product.version && <small>{product.version}</small>}</td>
                       <td data-label="Sold" className="number">{product.sold}</td>
-                      <td data-label="Price" className="number">{money(product.cents, product.currency)}</td>
+                      <td data-label="Price" className="number">{price(product.cents, product.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

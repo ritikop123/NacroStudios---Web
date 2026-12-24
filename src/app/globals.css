@@ -518,8 +518,6 @@ h2 + .change { margin-top: 14px; border-top: 0; }
 .licence-key dd { margin: 4px 0 0; }
 .licence-key code, .server-row code { font-size: 17px; letter-spacing: .5px; padding: 4px 10px; border-radius: 8px; background: #06110f; color: #c9f5e9; overflow-wrap: anywhere; }
 .licence-note { margin: 8px 0 0; font-size: 14.5px; color: var(--soft); }
-.licence-download { margin-top: 14px; font-size: 15.5px; }
-.licence-download .muted { color: var(--soft); }
 .licence-warn { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #3a2420; color: #ffd0c4; font-size: 15px; }
 .licence-servers { margin-top: 18px; padding-top: 16px; border-top: 1px solid #ffffff14; }
 .licence-servers h4 { margin: 0; font-size: 16px; }
@@ -581,3 +579,33 @@ h2 + .change { margin-top: 14px; border-top: 0; }
   .coins label { grid-template-columns: auto minmax(0, 1fr); }
   .coins label > small { grid-column: 2; }
 }
+
+/* Downloads and updates */
+.tag { display: inline-block; padding: 3px 10px; border-radius: 7px; background: #ffffff1a; white-space: nowrap; }
+.tag[data-tone='paid'], .tag[data-tone='published'] { background: #1f5a50; color: #c9f5e9; }
+.tag[data-tone='pending'], .tag[data-tone='draft'] { background: #5a3a1f; color: #ffdcc2; }
+.tag { font: 500 15px/1.6 var(--body); letter-spacing: 0; }
+.download { display: grid; gap: 8px; }
+.button.small { min-height: 46px; padding: 10px 18px; }
+.deal .download .button { width: 100%; }
+.area-parts .download .button, .area-parts .downloads p { margin-top: 0; }
+.field-error { overflow-wrap: anywhere; }
+.updates { display: grid; gap: 18px; margin-top: 20px; }
+.version { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 20px 24px; border-radius: 16px; background: #0a161866; }
+.version h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; font-size: 21px; overflow-wrap: anywhere; }
+.version time { color: var(--soft); font-size: 16px; }
+.version > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
+.notes { overflow-wrap: anywhere; }
+.updates .change .version { margin-bottom: 14px; }
+.area-parts > .downloads { grid-column: 1 / -1; }
+.owned { display: grid; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.owned > li { display: grid; gap: 10px; padding: 18px 22px; border-radius: 14px; background: #0f2023; }
+.owned-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.owned-top h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 20px; }
+.owned-top a { color: var(--text); text-underline-offset: 4px; }
+.owned-top p { font-size: 16px; }
+.owned .version { background: #17393c; }
+.owned .notes, .releases .notes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: #dbe8e4; }
+:is(.owned, .releases) .notes li { position: relative; padding-left: 22px; }
+:is(.owned, .releases) .notes li::before { content: ''; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; background: var(--copper); }
+.tag[data-tone='update'] { background: var(--copper); color: #1d0d05; font-weight: 600; }

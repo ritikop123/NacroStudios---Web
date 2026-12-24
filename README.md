@@ -29,6 +29,12 @@ npm run lint && npm run typecheck
 
 `npm run dev` starts a small database of its own, kept in `.nacrostudios-dev` in your home folder, so nothing else has to be installed. Delete that folder to start empty. While it runs, `npm run admin -- name@example.com` makes a registered account an admin there. For the real site, run `bash make-admin.sh name@example.com` in `/root/nacro-setup` on the server.
 
+## Downloads and updates
+
+Each product has a page `/admin/products/<id>/updates` where admins upload its jar or zip with a version number and what changed. The newest one is the download; the older ones stay available until deleted. Everyone sees the versions on the product's page. The client area offers the files to the accounts that own the product (`src/lib/releases.ts`): a paid order, a free one, or a licence given by hand, unless it was refunded, paused or revoked.
+
+Files are kept in the database, in pieces of 0.5 MB that the browser sends and puts together itself, because Cloudflare's free plan gives one request 10 ms of processor time. The most is 500 MB per file (`src/content/files.ts`).
+
 ## Crypto payments
 
 `src/content/coins.ts` holds the coins and the public addresses customers pay to. A coin without an address is not offered. Never put a private key or recovery phrase there.

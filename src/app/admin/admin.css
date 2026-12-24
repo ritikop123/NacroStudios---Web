@@ -38,9 +38,6 @@ body:has(.admin) .footer { display: none; }
 .rows .number { text-align: right; font-variant-numeric: tabular-nums; }
 .with-photo { display: flex; align-items: center; gap: 16px; }
 .with-photo img, .with-photo i { flex: none; width: 64px; height: 52px; border-radius: 10px; background: #17393c; object-fit: cover; }
-.tag { display: inline-block; padding: 3px 10px; border-radius: 7px; background: #ffffff1a; white-space: nowrap; }
-.tag[data-tone='paid'], .tag[data-tone='published'] { background: #1f5a50; color: #c9f5e9; }
-.tag[data-tone='pending'], .tag[data-tone='draft'] { background: #5a3a1f; color: #ffdcc2; }
 .access { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .access p { flex-basis: 100%; }
 .access:has(p) { justify-content: flex-start; }
@@ -172,3 +169,16 @@ body:has(.admin) .footer { display: none; }
 form.access { justify-content: flex-start; }
 .admin .order-number:nth-child(n) { width: 104px; min-height: 42px; }
 .admin .field-error { color: #ffb3a3; }
+
+/* Files and updates */
+.tick { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; font-size: 16px; cursor: pointer; }
+.tick input { flex: none; width: 20px; height: 20px; accent-color: var(--copper); }
+.editor .button[type='submit'] { justify-self: start; }
+.editor progress { width: 100%; height: 12px; accent-color: var(--patina); }
+.file-field span { color: var(--soft); overflow-wrap: anywhere; }
+.releases { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.releases > li, .releases form { display: grid; gap: 14px; }
+.releases > li { padding: 20px 24px; border-radius: 16px; background: #12282b; }
+.releases h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+.releases h3 .tag { font: 500 15px var(--body); }
+.releases time, .release-file { color: var(--soft); overflow-wrap: anywhere; }

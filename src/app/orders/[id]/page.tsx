@@ -5,7 +5,7 @@ import { CoinPicker } from '@/components/CoinPicker';
 import { PayBox, SayPaid, Watch } from '@/components/PayBox';
 import { coinOf, coins } from '@/content/coins';
 import { rowId } from '@/lib/admin';
-import { money } from '@/lib/money';
+import { price } from '@/lib/money';
 import { billOf, type Stage } from '@/lib/payments';
 import { requireUser } from '@/lib/session';
 
@@ -18,7 +18,7 @@ const words: Record<Stage, { title: string; text: string }> = {
   seen: { title: 'Your payment is on its way', text: 'We can see it. It only needs to be confirmed by the network now, so you don’t have to do anything. You can close this page.' },
   late: { title: 'The time to pay ran out', text: 'If you already sent the money, you don’t have to do anything: we keep looking for it for a day. If you didn’t, choose a coin again to get a new amount.' },
   look: { title: 'We’re checking your payment', text: 'Your payment arrived, but too late or in a way we have to look at ourselves. We’ll update this order, so you don’t have to send anything again.' },
-  paid: { title: 'Paid, thank you!', text: 'Your order is in your client area.' },
+  paid: { title: 'Paid, thank you!', text: 'Your order is in your client area, where you can download it.' },
   cancelled: { title: 'This order is closed', text: 'It was not paid in time. You can start again whenever you like.' },
   refunded: { title: 'This order was refunded', text: 'You got your money back for this order.' },
 };
@@ -35,7 +35,7 @@ export default async function OrderPage({ params }: Props) {
   return (
     <section className="area">
       <div className="wrap">
-        <h1>{words[stage].title}</h1>
+        <h1>{stage === 'paid' && bill.cents === 0 ? 'It’s yours!' : words[stage].title}</h1>
         <p role="status">{words[stage].text}</p>
         {(open || stage === 'seen' || stage === 'look') && <Watch order={bill.id} stage={stage} />}
         <div className="area-parts pay-parts">
@@ -62,7 +62,7 @@ export default async function OrderPage({ params }: Props) {
             <h2 id="order">Order #{bill.id}</h2>
             <dl className="area-list">
               {bill.items.map((item, i) => <div key={i}><dt>Product</dt><dd>{item.name}</dd></div>)}
-              <div><dt>Total</dt><dd><strong>{money(bill.cents, bill.currency)}</strong></dd></div>
+              <div><dt>Total</dt><dd><strong>{price(bill.cents, bill.currency)}</strong></dd></div>
               {coin && stage === 'waiting' && <div><dt>Arrives in</dt><dd>{coin.wait}</dd></div>}
             </dl>
           </section>
