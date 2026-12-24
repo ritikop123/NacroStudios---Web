@@ -12,14 +12,33 @@ npm run lint && npm run typecheck
 ```
 
 - `src/content/site.ts` holds the home page wording, product points and questions.
-- `src/content/products.ts` lists what is on `/products`. The products there are samples: replace them, set `price`, and remove `sample`.
+- `src/content/products.ts` holds the two shop categories. The products are in the database and are edited at `/admin/products`. The six from `database/migrations/004_first_products.sql` are made up: replace or delete them before launch.
+- `src/content/blocks.ts` describes what a product's page is made of. Admins write it in `src/components/admin/RichEditor.tsx`, `src/lib/description.ts` checks it, and `src/components/Blocks.tsx` shows it.
+- `src/app/admin` is the admin dashboard: orders, users, products and who is an admin. Every page and every action there calls `requireAdmin()`. Uploaded pictures are kept in the database and served from `/media/<id>`.
 - `src/app/globals.css` holds the colours, type and layout.
 - `src/components/Story.tsx` lays out the opening and the product sections.
 - `public/pictures` holds the cutout pictures of the chapters.
 - `src/components/AccountForm.tsx` is the login and register page; its wording, including everything the character says, is in `src/content/account.ts`. `src/lib/password.ts` judges how strong a password is.
 - `scripts/pictures/desk.js` and `servers.js` are the 3D scenes behind the Server setups and Optimizations pictures. `node scripts/pictures/draw.mjs <desk|servers>` redraws one. `keeper.js` is the login and register character, drawn once per pose: `draw.mjs keeper 48 <wave|point|hide|peek|cheer>`.
-- `scripts/pictures/products.js` draws the sample products: `draw.mjs products 48 <crates|claims|shops|survival|lobby|arena>`.
+- `scripts/pictures/products.js` draws the example products: `draw.mjs products 48 <crates|claims|shops|survival|lobby|arena>`. Add `-close` to a name for the wide picture on its own page.
 - `scripts/pictures/edges.mjs` draws the block terrain between the home page sections.
 
-`/login` and `/register` check what is typed, but accounts are not connected yet: `submit` in `src/components/AccountForm.tsx` is where sign-in goes.
+## Accounts
 
+`src/app/actions.ts` registers, logs in and logs out. `src/lib/session.ts` says who is logged in (`getUser`, `requireUser`, `requireAdmin`), and `src/lib/db.ts` runs the queries. Nothing sends email yet, so addresses are not confirmed and there is no "forgot password".
+
+`npm run dev` starts a small database of its own, kept in `.nacrostudios-dev` in your home folder, so nothing else has to be installed. Delete that folder to start empty. While it runs, `npm run admin -- name@example.com` makes a registered account an admin there. For the real site, run `bash make-admin.sh name@example.com` in `/root/nacro-setup` on the server.
+
+## Cloudflare
+
+The site is built for Cloudflare Workers with [OpenNext](https://opennext.js.org/cloudflare) and reaches the database through Hyperdrive (`wrangler.jsonc`). `npm run preview` runs that build locally against `npm run dev`'s database, and `npm run deploy` puts it online.
+
+Cloudflare also deploys by itself when the production branch changes (Workers Builds, Worker `nacrostudios---web`). Its settings under Settings > Build must be: build command `npx opennextjs-cloudflare build`, deploy command `npx wrangler deploy`. Without the build command the deploy stops, because nothing has been built.
+
+## Database
+
+PostgreSQL. `database/migrations` holds the tables, and `database/migrate.sh` applies the files a database does not have yet. Add a new numbered file for each change instead of editing one that has been applied.
+
+`sudo bash database/check.sh` shows what already runs on a server and changes nothing. `sudo bash database/setup.sh` gives the site its own PostgreSQL cluster on the server, next to anything already there, and applies new migrations when run again. `bash database/paste.sh` prints all of it as one block to paste into the server.
+
+There are two database accounts: `nacro_owner` owns the tables and cannot sign in, and the website signs in as `nacro_web`, which can read and write rows but not change the tables. No passwords belong in this repository.

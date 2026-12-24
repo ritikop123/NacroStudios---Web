@@ -2,26 +2,27 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { type FormEvent, useState } from 'react';
+import { unstable_rethrow } from 'next/navigation';
+import { type FormEvent, useState, useTransition } from 'react';
 import cheer from '../../public/pictures/keeper-cheer.webp';
 import hide from '../../public/pictures/keeper-hide.webp';
 import peek from '../../public/pictures/keeper-peek.webp';
 import point from '../../public/pictures/keeper-point.webp';
 import wave from '../../public/pictures/keeper-wave.webp';
-import { notOpen, pages, type Page, type Problem, problems, says, strengthSays } from '@/content/account';
-import { judge, PASSWORD_LENGTH } from '@/lib/password';
+import { login, register, type Field } from '@/app/actions';
+import { pages, type Page, type Problem, problems, says, strengthSays } from '@/content/account';
+import { isEmail, isUsername, judge, NAME_LENGTH, PASSWORD_LENGTH } from '@/lib/password';
 import { Speech } from './Speech';
 
 const poses = { wave, point, hide, peek, cheer };
-const NAME_LENGTH = 20;
 
-type Field = 'name' | 'email' | 'password';
 type Values = Record<Field, string>;
 
-const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-
 function check(page: Page, field: Field, value: string): Problem | undefined {
-  if (field === 'name') return value.trim() ? undefined : problems.noName;
+  if (field === 'name') {
+    if (!value.trim()) return problems.noName;
+    return isUsername(value) ? undefined : problems.badName;
+  }
   if (field === 'email') {
     if (!value.trim()) return problems.noEmail;
     return isEmail(value) ? undefined : problems.badEmail;
@@ -54,14 +55,16 @@ export function AccountForm({ page }: { page: Page }) {
   const [active, setActive] = useState<Field>();
   const [shown, setShown] = useState(false);
   const [sent, setSent] = useState(false); // the button was the last thing used
-  const problem = sent && active ? errors[active] : undefined;
-  const done = sent && !fields.some((field) => errors[field]);
+  const [refused, setRefused] = useState<Problem>(); // by the server, and not about one of the boxes
+  const [busy, startSending] = useTransition();
+  const problem = sent && !busy ? refused ?? (active && errors[active]) : undefined;
   const { line, pose } = problem ? { line: problem.says, pose: 'point' as const }
-    : done ? { line: says.done, pose: 'cheer' as const }
+    : busy ? { line: says.busy, pose: 'wave' as const }
     : react(page, active, values, shown);
 
   const edited = (field: Field, value: string) => {
     setSent(false);
+    setRefused(undefined);
     setActive(field); // password managers fill boxes without focusing them
     setValues((now) => ({ ...now, [field]: value }));
     // A message already on screen follows the typing; a new one waits for the button.
@@ -70,18 +73,34 @@ export function AccountForm({ page }: { page: Page }) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
-    const found: typeof errors = {};
-    for (const field of fields) found[field] = check(page, field, String(data.get(field) ?? ''));
-    setErrors(found);
-    setSent(true);
-    const first = fields.find((field) => found[field]);
-    if (first) {
+    const typed: Values = { name: '', email: '', password: '' };
+    for (const field of fields) typed[field] = String(data.get(field) ?? '');
+    const show = (found: typeof errors) => {
+      setErrors(found);
+      const first = fields.find((field) => found[field]);
+      if (!first) return false;
       setActive(first);
       (form.elements.namedItem(first) as HTMLInputElement).focus();
-    }
-    // Accounts are not connected yet: this is where the details will be sent.
+      return true;
+    };
+    setSent(true);
+    setRefused(undefined);
+    if (show(Object.fromEntries(fields.map((field) => [field, check(page, field, typed[field])])))) return;
+    startSending(async () => {
+      try {
+        // Comes back only when refused: otherwise the server moves on to the account page.
+        const refusal = await (page === 'register' ? register(typed) : login(typed));
+        if (!refusal) return;
+        if (refusal.field) show({ [refusal.field]: problems[refusal.problem] });
+        else setRefused(problems[refusal.problem]);
+      } catch (error) {
+        unstable_rethrow(error);
+        setRefused(problems.failed); // no answer, such as without internet
+      }
+    });
   };
 
   const input = (field: Field) => ({
@@ -123,8 +142,8 @@ export function AccountForm({ page }: { page: Page }) {
               {note('password')}
               {page === 'register' && values.password && !errors.password && <Speech text={strengthSays[judge(values.password, values.name, values.email)]} />}
             </div>
-            <button className="button" type="submit">{words.button}</button>
-            <p className="entry-status" role="status">{done && notOpen}</p>
+            <button className="button" type="submit" aria-disabled={busy}>{busy ? words.busy : words.button}</button>
+            <p className="entry-status" role="status">{refused?.note}</p>
           </form>
           <p className="entry-other">{words.other.ask} <Link href={words.other.href}>{words.other.label}</Link></p>
         </div>

@@ -1,66 +1,22 @@
-// Everything on the products page. The products are samples until the real ones are known.
+// The categories of the shop. The products in them are in the database, where admins edit them at /admin/products.
 import type { StaticImageData } from 'next/image';
-import arena from '../../public/pictures/products-arena.webp';
-import claims from '../../public/pictures/products-claims.webp';
 import commandBlock from '../../public/pictures/command-block.webp';
-import crates from '../../public/pictures/products-crates.webp';
 import desk from '../../public/pictures/desk.webp';
-import lobby from '../../public/pictures/products-lobby.webp';
-import shops from '../../public/pictures/products-shops.webp';
-import survival from '../../public/pictures/products-survival.webp';
 
-export type Product = {
-  id: string; name: string; text: string; points: string[]; image: StaticImageData; alt: string;
-  /** As shown to the buyer, currency included. Without one the page says it is not set. */
-  price?: string;
-  /** Marks a made-up product. Remove it once the product is real. */
-  sample?: boolean;
-};
 export type Category = {
-  id: 'plugins' | 'server-setups'; title: string; short: string; intro: string; image: StaticImageData; products: Product[];
+  id: 'plugins' | 'server-setups'; title: string; /** What one of them is called. */ one: string; short: string;
+  /** The label on each buy button. */ buy: string; intro: string; image: StaticImageData;
 };
 
 export const categories: Category[] = [
   {
-    id: 'plugins', title: 'Plugins', short: 'Add features to the server you already run.',
-    intro: 'Each plugin adds one thing to your server and comes with its own licence.', image: commandBlock,
-    products: [
-      {
-        id: 'crates', name: 'Crates', text: 'Players open chests with keys and win rewards.', sample: true, image: crates,
-        alt: 'An open treasure chest full of gold and gems, with a golden key in front',
-        points: ['Keys to give out or sell', 'Your own rewards and chances', 'An opening animation'],
-      },
-      {
-        id: 'claims', name: 'Land claims', text: 'Players protect what they build from everyone else.', sample: true, image: claims,
-        alt: 'A small fenced home on a grass block, with a flag flying beside it',
-        points: ['Claim land in a few clicks', 'Share a claim with friends', 'Limits for each rank'],
-      },
-      {
-        id: 'shops', name: 'Player shops', text: 'Players set up shops and trade with each other.', sample: true, image: shops,
-        alt: 'A market stall with a striped awning and goods on the counter',
-        points: ['Buy and sell from a menu', 'Works while the owner is away', 'Taxes and limits you set'],
-      },
-    ],
+    id: 'plugins', title: 'Plugins', one: 'plugin', buy: 'Buy plugin', short: 'Add features to the server you already run.',
+    intro: 'Each plugin adds one thing to your server and comes with its own licence.',
+    image: commandBlock,
   },
   {
-    id: 'server-setups', title: 'Server setups', short: 'A whole server, configured and ready to start.',
-    intro: 'Each setup is a complete server. Upload the files to your host, start it and make it your own.', image: desk,
-    products: [
-      {
-        id: 'survival', name: 'Survival', text: 'A relaxed server where players gather, build and trade together.', sample: true, image: survival,
-        alt: 'A cottage with trees, a pond and a small field on a grass block',
-        points: ['Spawn, homes and warps', 'Land claims and player shops', 'Player, staff and donor ranks', 'Economy and daily rewards'],
-      },
-      {
-        id: 'lobby', name: 'Lobby', text: 'The first place players land, with a way into each of your game modes.', sample: true, image: lobby,
-        alt: 'A stone plaza with two glowing gates and a beacon in the middle',
-        points: ['A portal for each server', 'Server selector menu', 'Scoreboard, tab list and chat', 'Protected from building and damage'],
-      },
-      {
-        id: 'arena', name: 'PvP arena', text: 'Quick fights with kits, ready for players to jump straight in.', sample: true, image: arena,
-        alt: 'A sand arena with stone stands, banners and two crossed swords',
-        points: ['Kits to pick from a menu', 'Kill streaks and rewards', 'Leaderboards at spawn', 'Safe zone around the lobby'],
-      },
-    ],
+    id: 'server-setups', title: 'Server setups', one: 'server setup', buy: 'Buy setup', short: 'A whole server, configured and ready to start.',
+    intro: 'Each setup is a complete server. Upload the files to your host, start it and make it your own.',
+    image: desk,
   },
 ];

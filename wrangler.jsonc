@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard, or its builds deploy to the wrong place.
+  "name": "nacrostudios---web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // The database on the VPS, through the Hyperdrive configuration "nacro". The ID is not a secret.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "a628a449741846b1831d21f7874d67b7",
+      // What `npm run preview` uses instead: the database of `npm run dev`.
+      "localConnectionString": "postgres://postgres:none@127.0.0.1:5439/postgres?sslmode=disable"
+    }
+  ]
+}
