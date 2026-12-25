@@ -7,10 +7,10 @@ import { query } from './db';
 // then stops. It can't be back-dated: the reply is signed and dated. 7 days matches the plugin's default.
 export const LICENCE_TTL_DAYS = 7;
 
-export type CheckRequest = { key: string; port: number; nonce: string; version?: string };
+export type CheckRequest = { key: string; port: number; nonce: string; version?: string; product?: string };
 export type CheckResult =
   | { ok: false; reason: string }
-  | { ok: true; ip: string; port: number; issued: number; ttlDays: number; nonce: string; sig: string };
+  | { ok: true; product?: string; ip: string; port: number; issued: number; ttlDays: number; nonce: string; sig: string };
 
 /** The Ed25519 private key (PKCS8, base64) that signs grants. Its public half is baked into the plugin jar. */
 async function privateKeyBase64(): Promise<string | null> {
@@ -47,19 +47,27 @@ async function sign(message: string): Promise<string> {
 
 /**
  * Answers one licence check from the plugin. Decides allow or deny from the database, then — when
- * allowed — signs a reply tied to the exact key, server IP and port, so it can't be forged or reused
- * elsewhere. The signed message is `key|ip|port|issued|ttlDays|nonce`, matching what the plugin verifies.
+ * allowed — signs a reply tied to the exact key, product (if sent), server IP and port, so it can't
+ * be forged or reused elsewhere. When `product` is sent, the signed message is
+ * `key|product|ip|port|issued|ttlDays|nonce`; otherwise `key|ip|port|issued|ttlDays|nonce` for
+ * legacy single-product clients.
  */
 export async function checkLicence(request: CheckRequest, ip: string): Promise<CheckResult> {
   const key = request.key.trim();
-  const { port, nonce } = request;
+  const { port, nonce, product } = request;
   if (!key || !nonce || !Number.isInteger(port) || port < 1 || port > 65535) return { ok: false, reason: 'bad request' };
 
-  const [licence] = await query<{ id: string; status: string; expired: boolean }>(
-    `select id::text, status, (expires_at is not null and expires_at < now()) as expired from licences where licence_key = $1`,
+  const [licence] = await query<{ id: string; status: string; expired: boolean; productSlug: string; productName: string }>(
+    `select l.id::text, l.status, p.slug as "productSlug", p.name as "productName",
+       (l.expires_at is not null and l.expires_at < now()) as expired
+     from licences l join products p on p.id = l.product_id
+     where l.licence_key = $1`,
     [key],
   );
   if (!licence) return { ok: false, reason: 'unknown key' };
+  if (product && licence.productSlug.toLowerCase() !== product) {
+    return { ok: false, reason: `this licence key is for ${licence.productName}, not ${product}` };
+  }
   if (licence.status === 'revoked') return { ok: false, reason: 'licence revoked' };
   if (licence.status === 'suspended') return { ok: false, reason: 'licence suspended' };
   if (licence.expired) return { ok: false, reason: 'licence expired' };
@@ -80,6 +88,10 @@ export async function checkLicence(request: CheckRequest, ip: string): Promise<C
   if (!onLicence) return { ok: false, reason: `this server (${ip}:${port}) is not on your licence. Add it in your NacroStudios client area.` };
 
   const issued = Date.now();
+  if (product) {
+    const message = `${key}|${product}|${ip}|${port}|${issued}|${LICENCE_TTL_DAYS}|${nonce}`;
+    return { ok: true, product, ip, port, issued, ttlDays: LICENCE_TTL_DAYS, nonce, sig: await sign(message) };
+  }
   const message = `${key}|${ip}|${port}|${issued}|${LICENCE_TTL_DAYS}|${nonce}`;
   return { ok: true, ip, port, issued, ttlDays: LICENCE_TTL_DAYS, nonce, sig: await sign(message) };
 }

@@ -1,6 +1,6 @@
 # Plugin licences
 
-How the website hands out and checks licences for plugins that need one (right now, DupeDetective).
+How the website hands out and checks licences for plugins that need one (such as **NacroPacks** and **DupeDetective**).
 
 The flow is the same one DupeDetective already uses, moved into this website so everything lives in
 one place: the licence keys and the servers they run on are kept in the `nacro` database, and
@@ -10,10 +10,10 @@ customers manage them in the **Client area** instead of a separate portal.
 
 1. A customer buys a plugin (checkout is not built yet — for now an admin grants a licence by hand at
    **/admin/licences**). This creates a **licence key** in the database, tied to their account.
-2. The customer opens the **Client area**, copies their key into the plugin's `config.yml`, and adds
+2. The customer opens the **Client area**, copies their key into the plugin's config (`plugins/NacroPacks/license.yml` for **NacroPacks**, or `config.yml` for **DupeDetective**), and adds
    their server's **IP and port** (up to the licence's server limit).
-3. When their Minecraft server starts, the plugin sends the website the key + its port. The website
-   reads the server's real IP from Cloudflare's `CF-Connecting-IP` header, checks the key, status, IP
+3. When their Minecraft server starts, the plugin sends the website the key + its port (plus `product`, e.g. `"nacropacks"`, for multi-product plugins). The website
+   reads the server's real IP from Cloudflare's `CF-Connecting-IP` header, checks the key, product slug, status, IP
    and port, and replies with a **signed** yes/no (Ed25519). The plugin trusts only replies signed by
    our key, so a fake licence server can't unlock it.
 4. The plugin keeps the signed "yes" on disk. If the website is ever unreachable at startup, the
@@ -21,8 +21,7 @@ customers manage them in the **Client area** instead of a separate portal.
 5. Pausing or revoking a licence at **/admin/licences** takes effect on the customer's next restart —
    it never cuts off a game that is already running.
 
-The check endpoint is **`POST /api/licence/check`**. Set the plugin's `license.url` in `config.yml` to
-`https://YOUR-DOMAIN/api/licence/check`.
+The check endpoint is **`POST /api/licence/check`** (`https://nacrostudios.com/api/licence/check`, pre-filled by default in **NacroPacks** `license.yml`).
 
 ## One-time setup
 
@@ -34,14 +33,20 @@ The check endpoint is **`POST /api/licence/check`**. Set the plugin's `license.u
 
    It prints a **public** key and a **private** key.
 
-2. **Bake the public key into the plugin.** In the DupeDetective plugin project:
+2. **Bake the public key into the plugin.**
+   - In **NacroPacks**:
 
-   ```
-   ./bake-key.sh "<the public key>"
-   ```
+     ```
+     bake-key.bat "<the public key>"
+     ```
+     (or `./bake-key.sh "<the public key>"`), then run `gradlew clean build` to seal `NacroPacks-4.1.1.jar`.
 
-   Then build and sell the resulting `-secure.jar`. (The plugin's bundled licence server is no longer
-   needed — this website replaces it.)
+   - In **DupeDetective**:
+
+     ```
+     ./bake-key.sh "<the public key>"
+     ```
+     Then build and sell the resulting `-secure.jar`.
 
 3. **Give the website the private key.**
    - On Cloudflare (live): `npx wrangler secret put LICENCE_PRIVATE_KEY` and paste the private key.
