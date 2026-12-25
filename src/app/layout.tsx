@@ -7,6 +7,8 @@ import { Navbar } from '@/components/Navbar';
 import { SmoothScroll } from '@/components/SmoothScroll';
 
 export const metadata: Metadata = {
+  // Link previews need full addresses. The picture they show is opengraph-image.jpg in this folder.
+  metadataBase: new URL('https://nacrostudios.com'),
   title: { default: 'NacroStudios | Minecraft setups, plugins and more', template: '%s | NacroStudios' },
   description: 'Minecraft setups, plugins and more from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
 };
