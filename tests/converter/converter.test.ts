@@ -26,10 +26,10 @@ describe('detection', () => {
     expect((await open({ 'a/recipes/shapeless/x.yml': 'x:\n  result: { nexo_item: y }\n  ingredients: { A: { minecraft_type: DIRT } }\n' })).type).toBe('nexo');
   });
   it('knows a pack with only models', async () => expect((await open(asura)).type).toBe('models'));
-  it('says Oraxen is recognised', async () => {
+  it('knows Oraxen by its options or its folder', async () => {
     const assets = { 'assets/a/models/b.json': model('a:b') };
-    expect(await problem({ ...assets, 'items/a.yml': 'a:\n  material: PAPER\n  Mechanics:\n    furniture:\n      drop:\n        loots:\n        - oraxen_item: a\n' })).toBe('oraxen');
-    expect(await problem({ ...assets, 'Oraxen/items/a.yml': 'a:\n  material: PAPER\n  Pack:\n    model: a:b\n' })).toBe('oraxen');
+    expect((await open({ ...assets, 'items/a.yml': 'a:\n  material: PAPER\n  Mechanics:\n    furniture:\n      drop:\n        loots:\n        - oraxen_item: a\n' })).type).toBe('oraxen');
+    expect((await open({ ...assets, 'Oraxen/items/a.yml': 'a:\n  material: PAPER\n  Pack:\n    model: a:b\n' })).type).toBe('oraxen');
     expect((await open({ ...assets, 'contents/a/configs/a.yml': 'info:\n  namespace: a\nitems:\n  b:\n    display_name: B\n' })).type).toBe('itemsadder');
   });
   it('refuses other files', async () => {
@@ -46,6 +46,80 @@ describe('detection', () => {
     const { 'Ruby Set/Nexo/pack/assets/nexo/models/item/ruby_chair.json': chair, ...rest } = nexo;
     const project = await open({ ...rest, 'Ruby Set/Nexo/pack/external_packs/Chair.zip': zip({ 'assets/nexo/models/item/ruby_chair.json': chair }) });
     expect(found(project.analysis().report, 'missing')).toEqual([]);
+  });
+});
+
+describe('an Oraxen pack', () => {
+  const files: Files = {
+    'items/gems.yml': `
+ruby_chestplate:
+  displayname: '&cRuby Chestplate'
+  material: LEATHER_CHESTPLATE
+  color: 100, 116, 122
+  Pack: { generate_model: true, parent_model: item/generated, textures: [ gems/ruby, gems/ruby ] }
+bow:
+  displayname: <white>Bow
+  material: BOW
+  Pack: { generate_model: false, model: gems/bow, pulling_models: [ gems/bow, gems/bow ] }
+  AttributeModifiers: [ { attribute: MAX_HEALTH, amount: 2, name: old, uuid: 1-2 } ]
+  Mechanics: { durability: { value: 300 } }
+gem_hat: { displayname: Hat, material: PAPER, Pack: { model: gems/bow }, Mechanics: { hat: { enabled: true } } }
+gem_wing: { displayname: Wing, material: PAPER, Pack: { model: gems/bow } }
+chest:
+  material: PAPER
+  Pack: { generate_model: false, model: gems/bow }
+  Mechanics:
+    furniture: { limited_placing: { roof: false, floor: true, wall: false }, barrier: true, type: ITEM_FRAME, light: 9, seat: { height: 0.9 }, drop: { silktouch: false, loots: [ { oraxen_item: chest, probability: 1 } ] } }
+lamp:
+  material: PAPER
+  Pack: { generate_model: true, parent_model: item/generated, textures: [ gems/ruby.png ], model: lamp }
+  Mechanics:
+    furniture: { type: DISPLAY_ENTITY, display_entity_properties: { display_transform: NONE, scale: { x: 2, y: 2 } }, barriers: [ origin, { x: 0, y: 1, z: 0 } ] }
+ore:
+  material: PAPER
+  Pack: { generate_model: true, parent_model: block/cube_all, textures: [ gems/ruby ] }
+  Mechanics: { noteblock: { custom_variation: 3, hardness: 4, drop: { best_tools: [ PICKAXE, AXE ], loots: [ { oraxen_item: ore } ] } } }
+`,
+    'recipes/shaped.yml': 'bow:\n  result: { oraxen_item: bow }\n  shape: [ R__ ]\n  ingredients: { R: { oraxen_item: ore } }\n',
+    'glyphs/a.yml': 'ruby: { texture: gems/ruby, ascent: 8, height: 8 }\nmenu: { texture: required/menu, ascent: 8, height: 8 }\n',
+    'pack/models/gems/bow.json': model('gems/ruby'),
+    'pack/textures/required/menu.png': png,
+    ...Object.fromEntries(['ruby', 'ruby_armor_layer_1', 'ruby_armor_layer_2'].map((name) => [`pack/textures/gems/${name}.png`, png])),
+  };
+  const convert = async () => { const project = await open(files, 'items.zip'); return { rows: project.analysis().rows, out: build(project) }; };
+
+  it('rewrites items, and finds armor by its name', async () => {
+    const { rows, out } = await convert();
+    expect(rows.map(({ kind }) => kind)).toEqual(['armor', 'item', 'armor', 'back', 'furniture', 'furniture', 'block']);
+    // The zip is only called "items", so the config gives the pack its name.
+    const items = out.yaml('items/gems.yml');
+    expect(items.ruby_chestplate).toEqual({
+      itemname: '<red>Ruby Chestplate', material: 'LEATHER_CHESTPLATE', Pack: { parent_model: 'item/generated', textures: ['gems/ruby', 'gems/ruby'] },
+      CustomArmor: { id: 'ruby', layer1: 'minecraft:gems/ruby_armor_layer_1', layer2: 'minecraft:gems/ruby_armor_layer_2' },
+    });
+    expect(items.bow).toEqual({
+      itemname: '<white>Bow', material: 'BOW', Pack: { model: 'gems/bow', pulling_models: ['gems/bow', 'gems/bow'] },
+      AttributeModifiers: [{ attribute: 'MAX_HEALTH', amount: 2 }], Components: { max_damage: 300 },
+    });
+    expect(items.gem_hat).toEqual({ itemname: 'Hat', material: 'PAPER', Pack: { model: 'gems/bow' }, Components: { equippable: { slot: 'HEAD' } } });
+    expect(items.gem_wing.Pack).toEqual({ model: 'gems:worn/gem_wing' });
+    expect(out.paths).toContain('pack/external_packs/gems/assets/minecraft/models/gems/bow.json');
+    expect(out.paths.join()).not.toContain('required');
+    expect(found(out.report, 'missing')).toEqual([]);
+  });
+  it('rewrites furniture, blocks, recipes and images', async () => {
+    const { out } = await convert();
+    const items = out.yaml('items/gems.yml');
+    expect(items.chest.Mechanics.furniture).toEqual({
+      limited_placing: { roof: false, floor: true, wall: false }, properties: { display_transform: 'FIXED' }, hitbox: { barriers: ['0,0,0'] },
+      lights: { lights: ['0,0,0 9'] }, seats: ['0,0.3,0'], drop: { silktouch: false, loots: [{ nacro_item: 'chest', probability: 1 }] },
+    });
+    expect(items.lamp.Pack.model).toBeUndefined();
+    expect(items.lamp.Mechanics.furniture).toEqual({ properties: { display_transform: 'NONE', scale: '2,2,1' }, hitbox: { barriers: ['0,0,0', '0,1,0'] } });
+    expect(items.ore.Mechanics).toEqual({ custom_block: { type: 'NOTEBLOCK', hardness: 4, drop: { best_tool: 'PICKAXE', loots: [{ nacro_item: 'ore' }] } } });
+    expect(out.yaml('recipes/shaped/gems.yml').bow).toMatchObject({ result: { nacro_item: 'bow' }, ingredients: { R: { nacro_item: 'ore' } } });
+    expect(Object.keys(out.yaml('glyphs/gems.yml'))).toEqual(['ruby']);
+    for (const path of out.paths) if (path.endsWith('.yml')) expect(out.text(path)).not.toContain('oraxen');
   });
 });
 

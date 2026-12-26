@@ -27,7 +27,7 @@ export function formatOf({ path, entries }: ConfigFile): Format | undefined {
 
 const folder = (path: string, name: string) => new RegExp(`(^|/)${name}(/|\\.ya?ml$)`, 'i').test(path);
 const isRecipe = (entry: Data) => 'result' in entry && ['ingredients', 'input', 'shape', 'base', 'ingredient', 'addition'].some((key) => key in entry);
-const isItem = (entry: Data) => ['Pack', 'Mechanics', 'Components', 'material', 'itemname', 'template'].some((key) => key in entry);
+const isItem = (entry: Data) => ['Pack', 'Mechanics', 'Components', 'material', 'itemname', 'displayname', 'template'].some((key) => key in entry);
 const isGlyph = (entry: Data) => 'texture' in entry && ['ascent', 'height', 'char', 'rows'].some((key) => key in entry);
 
 function recipeType(path: string, entry: Data) {

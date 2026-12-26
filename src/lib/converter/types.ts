@@ -32,10 +32,10 @@ export type Finding = { level: Level; text: string; where: string[] };
 export type Summary = { items: number; glyphs: number; recipes: number; models: number; textures: number };
 export type Report = { converted: Summary; findings: Finding[] };
 
-export type PackType = 'nexo' | 'itemsadder' | 'models';
+export type PackType = 'nexo' | 'oraxen' | 'itemsadder' | 'models';
 export type Analysis = { type: PackType; name: string; rows: Row[]; report: Report; materials: string[] };
 
-export type Problem = 'notArchive' | 'encrypted' | 'corrupted' | 'tooMany' | 'tooBig' | 'oraxen' | 'unsupported' | 'empty' | 'sevenZip';
+export type Problem = 'notArchive' | 'encrypted' | 'corrupted' | 'tooMany' | 'tooBig' | 'unsupported' | 'empty' | 'sevenZip';
 /** A pack that cannot be converted, for a reason the visitor can be told. */
 export class PackError extends Error {
   constructor(readonly problem: Problem, readonly detail = '') { super(problem); }
