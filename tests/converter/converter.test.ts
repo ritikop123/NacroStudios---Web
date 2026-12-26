@@ -66,6 +66,7 @@ describe('a pack with only models', () => {
     expect(out.paths.filter((path) => !path.startsWith('pack/external_packs/Asura/assets/asura/'))).toEqual(['README.txt', 'items/asura.yml']);
     expect(out.yaml('items/asura.yml').asura_sword).toEqual({ itemname: 'Asura Sword', material: 'NETHERITE_SWORD', Pack: { model: 'asura:asura_sword' } });
     expect(out.text('README.txt')).toContain('/nacropacks give asura_card_coin 1');
+    expect(out.text('README.txt')).toContain('5. To see every item, use /nacropacks inv');
   });
   it('leaves out models that are parents, and keeps their files', async () => {
     const project = await open({ 'assets/a/models/item/base.json': model('a:x'), 'assets/a/models/item/gem.json': { parent: 'a:item/base' }, 'assets/a/textures/x.png': png });
