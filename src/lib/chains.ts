@@ -157,9 +157,10 @@ async function solana({ addresses, since, block }: Ask): Promise<Scan> {
     found.sort((a, b) => a.slot - b.slot);
     const now = found.slice(0, AT_ONCE);
     const transfers: Transfer[] = [];
+    // Version 1 is the newest kind of transaction, and most are. A node refuses the ones we don't say we can read.
     for (const { signature, blockTime, err, address } of now) {
       if (err) continue;
-      const { meta, transaction } = await node<SolanaTx>(place, 'getTransaction', [signature, { encoding: 'json', commitment, maxSupportedTransactionVersion: 0 }]);
+      const { meta, transaction } = await node<SolanaTx>(place, 'getTransaction', [signature, { encoding: 'json', commitment, maxSupportedTransactionVersion: 1 }]);
       if (!meta || meta.err) continue;
       const accounts = [...transaction.message.accountKeys, ...(meta.loadedAddresses?.writable ?? []), ...(meta.loadedAddresses?.readonly ?? [])];
       const at = accounts.indexOf(address);
