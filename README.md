@@ -31,7 +31,7 @@ npm run lint && npm run typecheck
 
 ## Downloads and updates
 
-Each product has a page `/admin/products/<id>/updates` where admins upload its jar or zip with a version number and what changed. The newest one is the download; the older ones stay available until deleted. Everyone sees the versions on the product's page. The client area offers the files to the accounts that own the product (`src/lib/releases.ts`): a paid order, a free one, or a licence given by hand, unless it was refunded, paused or revoked.
+Admins upload the jar or zip while adding or editing a product, or at `/admin/products/<id>/updates`, with a version number and what changed. The newest one is the download; the older ones stay available until deleted. Everyone sees the versions on the product's page. The client area offers the files to the accounts that own the product (`src/lib/releases.ts`): a paid order, a free one, or a licence given by hand, unless it was refunded, paused or revoked.
 
 Files are kept in the database, in pieces of 0.5 MB that the browser sends and puts together itself, because Cloudflare's free plan gives one request 10 ms of processor time. The most is 500 MB per file (`src/content/files.ts`).
 
