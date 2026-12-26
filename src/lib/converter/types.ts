@@ -48,8 +48,10 @@ export type Side = 'north' | 'south' | 'east' | 'west' | 'up' | 'down';
 export type Face = { uv: [number, number, number, number]; turn: number; /** Index in `textures`, or -1 when it is missing. */ texture: number };
 export type Box = { from: Vec; to: Vec; rotation?: { origin: Vec; angles: Vec; rescale: boolean }; faces: Partial<Record<Side, Face>> };
 export type Picture = { png: Uint8Array<ArrayBuffer>; /** The file holds several frames below each other. */ animated: boolean };
+/** How to draw an item: as it is, at this size on the back of a player, or placed. */
+export type Shown = 'item' | number | 'placed';
 export type Preview =
-  | { kind: 'model'; boxes: Box[]; textures: Picture[]; turn: Vec; /** Drawn on a player, with this `head` position. */ worn?: Display }
+  | { kind: 'model'; boxes: Box[]; textures: Picture[]; turn: Vec; /** Drawn on a player, with this `head` position. */ worn?: Display; /** Drawn on the floor beside a player, moved like this: see `standing`. */ stands?: Vec[] }
   | { kind: 'flat'; textures: Picture[] }
   | { kind: 'none' };
 

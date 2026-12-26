@@ -3,13 +3,13 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { kinds } from '@/content/tools';
 import { cleanId, fixIds, idProblems, prefixIds, validMaterial, withKind, withMaterial, wornNote } from '@/lib/converter/ids';
-import { type Analysis, choosable, type Kind, kindsFor, type Preview, type Row } from '@/lib/converter/types';
+import { type Analysis, choosable, type Kind, kindsFor, type Preview, type Row, type Shown } from '@/lib/converter/types';
 import { ItemPreview, PreviewDialog } from './ItemPreview';
 
 const page = 50;
 type Change = (next: (rows: Row[]) => Row[]) => void;
 
-export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack: Analysis; preview: (key: number, back: number) => Promise<Preview>; onChange: Change }) {
+export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack: Analysis; preview: (key: number, shown: Shown) => Promise<Preview>; onChange: Change }) {
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(page);
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
@@ -85,7 +85,7 @@ export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack
 
 const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onChange, preview, onOpen }: {
   row: Row; problem?: 'invalid' | 'twice'; unknown: boolean; chosen: boolean; onChoose: (key: number) => void;
-  onChange: (key: number, next: (row: Row) => Row) => void; preview: (key: number, back: number) => Promise<Preview>; onOpen: (open: { row: Row; preview: Preview }) => void;
+  onChange: (key: number, next: (row: Row) => Row) => void; preview: (key: number, shown: Shown) => Promise<Preview>; onOpen: (open: { row: Row; preview: Preview }) => void;
 }) {
   // Written as typed, and only tidied up when the visitor moves on.
   const [typed, setTyped] = useState<string>();
@@ -102,7 +102,7 @@ const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onCha
   return (
     <li data-out={!row.keep}>
       <input type="checkbox" checked={chosen} aria-label={`Select ${label}`} onChange={() => onChoose(row.key)} />
-      <ItemPreview id={row.key} back={row.kind === 'back' ? row.size ?? 1 : 0} name={label} preview={preview} onOpen={(opened) => onOpen({ row, preview: opened })} />
+      <ItemPreview id={row.key} shown={row.kind === 'back' ? row.size ?? 1 : row.kind === 'furniture' ? 'placed' : 'item'} name={label} preview={preview} onOpen={(opened) => onOpen({ row, preview: opened })} />
       <label><span>ID</span><input value={row.id} spellCheck={false} autoCapitalize="none" aria-invalid={Boolean(problem)} onChange={(event) => { const id = event.target.value; onChange(row.key, (now) => ({ ...now, id })); }} /></label>
       <label><span>Name</span><input value={row.name} spellCheck={false} onChange={(event) => { const name = event.target.value; onChange(row.key, (now) => ({ ...now, name })); }} /></label>
       <label>

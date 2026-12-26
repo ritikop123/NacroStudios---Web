@@ -483,6 +483,46 @@ describe('a Nexo pack', () => {
   });
 });
 
+describe('furniture on the floor', () => {
+  // Drawn 1 wide, from the floor to 8 high, with a knob at the front, the way furniture for frames is made.
+  const elements = [
+    { from: [0, 0, 0], to: [16, 8, 16], faces: { up: { texture: '#a' } } }, { from: [7, 0, -1], to: [9, 8, 0], faces: { north: { texture: '#a' } } },
+  ];
+  const files = (display: object, options: object) => ({
+    'assets/a/models/chest.json': { textures: { a: 'a:chest' }, elements, display }, 'assets/a/textures/chest.png': png,
+    'Nexo/items/a.yml': JSON.stringify({ chest: { itemname: 'Chest', material: 'PAPER', Pack: { model: 'a:chest' }, Mechanics: { furniture: { hitbox: { barriers: ['0,0,0'] }, ...options } } } }),
+  });
+  /** Where a corner of the model ends up, in pixels from the middle of the floor. */
+  const corner = async (files: Record<string, unknown>, point: number[]) => {
+    const preview = (await open(files as never)).preview(0, 'placed');
+    if (preview.kind !== 'model' || !preview.stands) return undefined;
+    const [middle, ...steps] = preview.stands;
+    return middle.map((value, i) => Math.round((value + steps.reduce((sum, step, n) => sum + step[i] * (point[n] - 8), 0)) * 100) / 100 + 0);
+  };
+  it('stands on the floor with its front to the player', async () => {
+    const floor = { limited_placing: { floor: true, wall: false, roof: false } };
+    // The knob is at -z in the model, and the player at +z.
+    expect(await corner(files({}, floor), [8, 0, -1])).toEqual([0, 0, 9]);
+    // Lying in a frame it is half as big, which is why its maker doubles it.
+    const fixed = { rotation: [-90, 0, 0], translation: [0, 0, -16], scale: [2, 2, 2] };
+    expect(await corner(files({ fixed }, { ...floor, properties: { display_transform: 'FIXED' } }), [8, 0, -1])).toEqual([0, 0, 9]);
+    expect(await corner(files({ fixed }, { ...floor, properties: { display_transform: 'FIXED' } }), [8, 8, 8])).toEqual([0, 8, 0]);
+    expect(await corner(files({}, { ...floor, properties: { scale: '2,2,2', translation: '0,0.5,0', left_rotation: '0,1,0,0' } }), [8, 0, -1])).toEqual([0, 0, -18]);
+  });
+  it('is not shown on the floor when it only goes on the wall', async () => {
+    expect(await corner(files({}, { limited_placing: { floor: false, wall: true } }), [8, 0, 8])).toBeUndefined();
+  });
+  it('puts a model on the floor that hangs above it or goes through it', async () => {
+    const shape = (y: number) => ({ 'assets/a/models/box.json': { textures: { a: 'a:box' }, elements: [{ from: [0, y, 0], to: [16, y + 8, 16], faces: { up: { texture: '#a' } } }] }, 'assets/a/textures/box.png': png });
+    const made = async (y: number) => {
+      const project = await open(shape(y));
+      return build(project, project.analysis().rows.map((row) => withKind(row, 'furniture'))).yaml('items/my_pack.yml').box.Mechanics.furniture.properties;
+    };
+    expect([await made(0), await made(-4), await made(8)]).toEqual([undefined, { translation: '0,0.25,0' }, { translation: '0,-0.5,0' }]);
+    expect(await corner(shape(-4), [8, -4, 8])).toEqual([0, 0, 0]);
+  });
+});
+
 describe('previews', () => {
   it('reads boxes, uv and rotation for the 3D view', async () => {
     const preview = (await open(asura)).preview(0);
