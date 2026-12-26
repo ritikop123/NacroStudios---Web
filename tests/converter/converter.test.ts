@@ -26,11 +26,11 @@ describe('detection', () => {
     expect((await open({ 'a/recipes/shapeless/x.yml': 'x:\n  result: { nexo_item: y }\n  ingredients: { A: { minecraft_type: DIRT } }\n' })).type).toBe('nexo');
   });
   it('knows a pack with only models', async () => expect((await open(asura)).type).toBe('models'));
-  it('says Oraxen and ItemsAdder are recognised', async () => {
+  it('says Oraxen is recognised', async () => {
     const assets = { 'assets/a/models/b.json': model('a:b') };
     expect(await problem({ ...assets, 'items/a.yml': 'a:\n  material: PAPER\n  Mechanics:\n    furniture:\n      drop:\n        loots:\n        - oraxen_item: a\n' })).toBe('oraxen');
     expect(await problem({ ...assets, 'Oraxen/items/a.yml': 'a:\n  material: PAPER\n  Pack:\n    model: a:b\n' })).toBe('oraxen');
-    expect(await problem({ ...assets, 'contents/a/configs/a.yml': 'info:\n  namespace: a\nitems:\n  b:\n    display_name: B\n' })).toBe('itemsadder');
+    expect((await open({ ...assets, 'contents/a/configs/a.yml': 'info:\n  namespace: a\nitems:\n  b:\n    display_name: B\n' })).type).toBe('itemsadder');
   });
   it('refuses other files', async () => {
     expect(await problem({ 'notes.txt': 'hello' })).toBe('unsupported');
@@ -49,6 +49,109 @@ describe('detection', () => {
   });
 });
 
+describe('an ItemsAdder pack', () => {
+  const head = { rotation: [0, 180, 0], translation: [0, -30.44, 0], scale: [1.6, 1.6, 1.6] };
+  const files: Files = {
+    'contents/gems/configs/items.yml': `
+info:
+  namespace: gems
+armors_rendering:
+  ruby-set:
+    layer_1: armor/ruby_1
+    layer_2: armor/ruby_2.png
+items:
+  base_sword:
+    template: true
+    resource: { material: IRON_SWORD, generate: false, model_path: sword }
+    enchants: [ 'SHARPNESS:3' ]
+  ruby_sword:
+    variant_of: base_sword
+    display_name: '&c&lRuby &#ff00aaSword'
+    lore: [ '&7Hot' ]
+    attribute_modifiers: { mainhand: { attackDamage: 7.5 } }
+    durability: { max_custom_durability: 400 }
+    events: { interact: { right: { play_sound: { name: a } } } }
+  ruby_boots:
+    display_name: Boots
+    resource: { generate: true, textures: [ boots.png ] }
+    specific_properties: { armor: { slot: feet, custom_armor: ruby-set } }
+  bow:
+    resource: { material: BOW, generate: false, model_path: bow }
+  cap:
+    resource: { material: PAPER, generate: false, model_path: sword }
+    behaviours: { hat: true }
+  wing:
+    resource: { material: PAPER, generate: false, model_path: sword }
+  chest:
+    enabled: false
+    resource: { material: PAPER, generate: false, model_path: chest }
+    behaviours:
+      furniture: { entity: armor_stand, solid: true, light_level: 9, hitbox: { width: 2, height: 1, length: 1, width_offset: 0.5 }, placeable_on: { floor: true, walls: true, ceiling: false } }
+      furniture_sit: { sit_height: 0.9 }
+  ore:
+    resource: { material: PAPER, generate: true, textures: [ ore ] }
+    specific_properties: { block: { placed_model: { type: REAL_NOTE }, hardness: 4, break_tools_whitelist: [ IRON_PICKAXE ] } }
+  same: { resource: { material: PAPER, generate: true, textures: [ ore ] } }
+font_images:
+  star: { path: ore.png, scale_ratio: 9, y_position: 7 }
+recipes:
+  crafting_table:
+    sword: { pattern: [ XRX, XRX, XSX ], ingredients: { R: 'gems:ore', S: STICK }, result: { item: 'gems:ruby_sword', amount: 1 } }
+  cooking:
+    smelt: { machines: [ FURNACE, BLAST_FURNACE ], ingredient: { item: ore }, result: { item: DIAMOND, amount: 2 }, exp: 1, cook_time: 80 }
+  magic: { spell: { result: { item: ore } } }
+categories: { all: { icon: 'gems:ore' } }
+`,
+    'contents/other/configs/items.yml': 'info: { namespace: other }\nitems:\n  same: { resource: { material: PAPER, generate: true, textures: [ ore ] } }\n',
+    ...Object.fromEntries(['sword', 'bow', 'bow_0', 'bow_1', 'bow_2'].map((name) => [`contents/gems/resourcepack/assets/gems/models/${name}.json`, model('gems:ore')])),
+    'contents/gems/resourcepack/assets/gems/models/chest.json': model('gems:ore', { display: { head } }),
+    ...Object.fromEntries(['ore', 'boots', 'armor/ruby_1', 'armor/ruby_2'].map((name) => [`contents/gems/resourcepack/assets/gems/textures/${name}.png`, png])),
+    // Without an assets folder, which ItemsAdder allows too.
+    'contents/other/textures/ore.png': png,
+  };
+  const convert = async () => { const project = await open(files, 'Gems.zip'); return { rows: project.analysis().rows, out: build(project, project.analysis().rows.map((row) => ({ ...row, keep: true })), 'Gems') }; };
+
+  it('rewrites the items', async () => {
+    const { rows, out } = await convert();
+    expect(rows.map(({ id }) => id)).toEqual(['ruby_sword', 'ruby_boots', 'bow', 'cap', 'wing', 'chest', 'ore', 'gems_same', 'other_same']);
+    expect(rows.filter(({ keep }) => !keep).map(({ id }) => id)).toEqual(['chest']);
+    const items = out.yaml('items/gems.yml');
+    expect(items.ruby_sword).toEqual({
+      itemname: '<red><bold>Ruby <#ff00aa>Sword', material: 'IRON_SWORD', lore: ['<gray>Hot'], Pack: { model: 'gems:sword' }, Enchantments: { sharpness: 3 },
+      AttributeModifiers: [{ attribute: 'ATTACK_DAMAGE', amount: 7.5, operation: 'ADD_NUMBER', slot: 'MAINHAND' }], Components: { max_damage: 400 },
+    });
+    expect(items.ruby_boots).toMatchObject({ material: 'LEATHER_BOOTS', Pack: { parent_model: 'item/generated', texture: 'gems:boots' }, CustomArmor: { id: 'ruby_set', layer1: 'gems:armor/ruby_1', layer2: 'gems:armor/ruby_2' } });
+    expect(items.bow.Pack).toEqual({ model: 'gems:bow', pulling_models: ['gems:bow_0', 'gems:bow_1', 'gems:bow_2'] });
+    expect(items.cap.Components).toEqual({ equippable: { slot: 'HEAD' } });
+    expect(items.wing.Pack).toEqual({ model: 'gems:worn/wing' });
+    expect(items.other_same.Pack.texture).toBe('other:ore');
+    expect(out.paths).toContain('pack/external_packs/Gems/assets/other/textures/ore.png');
+    expect(found(out.report, 'missing')).toEqual([]);
+  });
+  it('puts furniture and blocks where they were', async () => {
+    const items = (await convert()).out.yaml('items/gems.yml');
+    // On the armor stand this model was exactly one block big and turned around.
+    expect(items.chest.Mechanics.furniture).toEqual({
+      properties: { left_rotation: '0,1,0,0' }, hitbox: { barriers: ['0,0,0', '1,0,0'] }, limited_placing: { floor: true, wall: true, roof: false },
+      lights: { lights: ['0,1,0 9'] }, seats: ['0,0.3,0'], drop: { silktouch: false, loots: [{ nacro_item: 'chest' }] },
+    });
+    expect(items.ore).toMatchObject({
+      Pack: { parent_model: 'block/cube_all', texture: 'gems:ore' },
+      Mechanics: { custom_block: { type: 'NOTEBLOCK', hardness: 4, drop: { best_tool: 'PICKAXE', loots: [{ nacro_item: 'ore' }] } } },
+    });
+  });
+  it('rewrites recipes and images, and reports the rest', async () => {
+    const { out } = await convert();
+    expect(out.yaml('recipes/shaped/gems.yml').sword).toEqual({ result: { nacro_item: 'ruby_sword' }, shape: ['_R_', '_R_', '_S_'], ingredients: { R: { nacro_item: 'ore' }, S: { minecraft_type: 'STICK' } } });
+    expect(out.yaml('recipes/blasting/gems.yml').smelt).toEqual({ result: { minecraft_type: 'DIAMOND', amount: 2 }, input: { nacro_item: 'ore' }, cookingTime: 80, experience: 1 });
+    expect(out.yaml('glyphs/gems.yml').star).toEqual({ texture: 'gems:ore', height: 9, ascent: 7 });
+    const texts = out.report.findings.flatMap(({ where }) => where);
+    expect(texts).toContain('ruby_sword: events.interact');
+    expect(texts).toContain('categories in contents/gems/configs/items.yml');
+    expect(texts).toContain('spell (magic)');
+  });
+});
+
 describe('things to wear', () => {
   const assets = (name: string, more: object = {}) => ({ [`assets/a/models/${name}.json`]: model(`a:${name}`, more), [`assets/a/textures/${name}.png`]: png });
 
@@ -62,6 +165,19 @@ describe('things to wear', () => {
     // The plate is 16 by 16 and 1 thick, from z 0 to 1. Its middle comes 4 below the neck, and its front 2.5 behind it.
     expect(worn.display.head).toEqual({ rotation: [0, 0, 0], scale: [1.6, 1.6, 1.6], translation: [0, -12.8, 16.8] });
     expect(JSON.parse(out.text('pack/external_packs/Fire/assets/a/models/fire_wings.json')).display.head.scale).toEqual([0, 0, 0]);
+  });
+  it('turns wings that were made sideways, so that they stick out behind the player', async () => {
+    const faces = { north: { texture: '#0' } };
+    const elements = [{ from: [7, 0, -12], to: [8, 16, 28], faces }, { from: [7, 4, 2], to: [8, 12, 14], faces }, { from: [8, 4, 7], to: [18, 12, 9], faces }];
+    const out = build(await open(assets('dragon_wing', { elements, display: { gui: { rotation: [0, 90, 0] } } }), 'Dragon.zip'));
+    const { head } = JSON.parse(out.text('pack/external_packs/Dragon/assets/dragon/models/worn/dragon_wing.json')).display;
+    expect(head.rotation).toEqual([0, 270, 0]);
+    expect(head.translation[0]).toBe(0);
+  });
+  it('makes it as big on the back as the visitor wants', async () => {
+    const project = await open(assets('cape'), 'Cape.zip');
+    const scale = (size?: number) => JSON.parse(build(project, project.analysis().rows.map((row) => ({ ...row, size }))).text('pack/external_packs/Cape/assets/cape/models/worn/cape.json')).display.head.scale[0];
+    expect([scale(), scale(2)]).toEqual([1, 2]);
   });
   it('keeps the place that the maker chose on the back', async () => {
     const head = { rotation: [0, 180, 0], translation: [0, -20, 10], scale: [2, 2, 2] };

@@ -46,6 +46,7 @@
 .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 66px; margin-top: 20px; padding: 10px 16px; border-radius: 14px; background: #17393c; }
 .bulk .tick { margin-right: auto; }
 .convert .bulk > select { width: 130px; }
+.convert .item-list li > p select { width: auto; }
 .bulk form { display: flex; gap: 8px; }
 .convert .bulk form input { width: 190px; }
 .bulk .button { white-space: nowrap; }
@@ -60,7 +61,7 @@
 .item-list li[data-out='true'] > :not(.keep) { opacity: .45; }
 .item-list label span { display: none; }
 .item-list output { display: block; padding-inline: 14px; }
-.item-list li > p { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: 2px 20px; padding-top: 8px; font-size: 15px; line-height: 1.4; color: #f0cfae; overflow-wrap: anywhere; }
+.item-list li > p { grid-column: 3 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; padding-top: 8px; font-size: 15px; line-height: 1.4; color: #f0cfae; overflow-wrap: anywhere; }
 .item-list li > p strong { font-weight: 600; color: #ffb3a3; }
 .tile { display: grid; place-items: center; width: 76px; height: 76px; padding: 4px; border: 0; border-radius: 10px; background: #0a1618; font: 13px/1.2 var(--body); color: var(--soft); text-align: center; }
 button.tile:enabled { cursor: zoom-in; transition: background-color .3s var(--ease); }

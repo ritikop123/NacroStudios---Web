@@ -33,7 +33,7 @@ export class Converter {
     });
   }
   open(file: File) { return this.ask<Analysis>({ do: 'open', file }); }
-  preview(key: number, back: boolean) { return this.ask<Preview>({ do: 'preview', key, back }); }
+  preview(key: number, back: number) { return this.ask<Preview>({ do: 'preview', key, back }); }
   build(rows: Row[], name: string) { return this.ask<Built>({ do: 'build', rows, name }); }
   close() { this.worker.terminate(); }
 }

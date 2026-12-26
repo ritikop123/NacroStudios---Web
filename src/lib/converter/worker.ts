@@ -5,7 +5,7 @@ import { type Analysis, PackError, type Preview, type Problem, type Report, type
 
 export type Request =
   | { id: number; do: 'open'; file: File }
-  | { id: number; do: 'preview'; key: number; back: boolean }
+  | { id: number; do: 'preview'; key: number; back: number }
   | { id: number; do: 'build'; rows: Row[]; name: string };
 export type Built = { blob: Blob; fileName: string; report: Report; first: string };
 export type Answer = { id: number; value: Analysis | Preview | Built } | { id: number; problem: Problem | 'crashed'; detail: string };

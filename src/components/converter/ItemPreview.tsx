@@ -6,7 +6,7 @@ import type { Preview } from '@/lib/converter/types';
 type Found = { preview: Preview; src?: string };
 
 /** The small picture in the table. Items without one get an empty tile, and are converted all the same. */
-export function ItemPreview({ id, back, name, preview, onOpen }: { id: number; back: boolean; name: string; preview: (key: number, back: boolean) => Promise<Preview>; onOpen: (preview: Preview) => void }) {
+export function ItemPreview({ id, back, name, preview, onOpen }: { id: number; back: number; name: string; preview: (key: number, back: number) => Promise<Preview>; onOpen: (preview: Preview) => void }) {
   const [found, setFound] = useState<Found>();
   useEffect(() => {
     let gone = false;

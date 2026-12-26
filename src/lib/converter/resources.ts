@@ -198,6 +198,12 @@ export class Resources {
     return { kind: 'none' };
   }
 
+  /** In pixels. */
+  textureHeight(name: string) {
+    const png = this.files.get(file(name, 'textures', '.png'))?.read();
+    return png && png.length > 24 ? new DataView(png.buffer, png.byteOffset).getUint32(20) : undefined;
+  }
+
   private picture(name: string): Picture | undefined {
     const path = file(name, 'textures', '.png');
     try {
