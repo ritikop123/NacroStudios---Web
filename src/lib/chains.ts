@@ -2,7 +2,9 @@ import 'server-only';
 import type { Coin, CoinId } from '@/content/coins';
 
 // Reads public block explorers and nodes, to see what arrived at our addresses and what a coin is worth.
-// All of these work without a key. TRONGRID_API_KEY, BSC_RPC_URL and SOLANA_RPC_URL are optional and raise the limits.
+// Litecoin and the prices work without a key. The others also answer without one, but Cloudflare's addresses are shared by
+// many websites, so they often refuse with 429. ANKR_API_KEY (BEP20 and Solana) and TRONGRID_API_KEY (TRC20) are ours alone.
+// BSC_RPC_URL and SOLANA_RPC_URL can name another node, which is then asked first.
 
 /** Money that arrived. `ref` is the transaction and the place in it. `confirmed` means it won't be undone any more. */
 export type Transfer = { ref: string; txid: string; address: string; units: string; sentAt: Date; confirmed: boolean };
@@ -32,6 +34,10 @@ async function firstOf<T>(places: string[], ask: (place: string) => Promise<T>):
   }
   throw new Error(problems.join('; '));
 }
+
+/** The nodes to ask, best first: the one we chose, ours at Ankr, then the free ones everybody shares. */
+const nodes = (chosen: string | undefined, chain: string, free: string[]) =>
+  [chosen, process.env.ANKR_API_KEY && `https://rpc.ankr.com/${chain}/${process.env.ANKR_API_KEY}`, ...free].flatMap((place) => place || []);
 
 // Litecoin ----------------------------------------------------------------------
 
@@ -98,7 +104,7 @@ async function node<T>(place: string, method: string, params: unknown[]): Promis
 
 const hex = (number: number) => `0x${number.toString(16)}`;
 /** Nodes read this many blocks at a time, and the free ones refuse to look back much further than `BACK`. */
-const STRETCH = 4000;
+const STRETCH = 1000;
 const BACK = 9000;
 /** Blocks after which one is final. */
 const SETTLED = 15;
@@ -108,7 +114,7 @@ const SECONDS_PER_BLOCK = 0.2;
 const SPARE = 600;
 
 async function bsc({ addresses, since, block }: Ask): Promise<Scan> {
-  const places = [...(process.env.BSC_RPC_URL ? [process.env.BSC_RPC_URL] : []), 'https://bsc-rpc.publicnode.com', 'https://rpc-bnb.blockmachine.io'];
+  const places = nodes(process.env.BSC_RPC_URL, 'bsc', ['https://bsc-rpc.publicnode.com', 'https://rpc-bnb.blockmachine.io']);
   return firstOf(places, async (place) => {
     const top = Number(await node<string>(place, 'eth_blockNumber', [])) - SETTLED;
     const earliest = top - Math.ceil((Date.now() - since.getTime()) / 1000 / SECONDS_PER_BLOCK) - SPARE;
@@ -145,7 +151,7 @@ type SolanaTx = {
 const AT_ONCE = 15;
 
 async function solana({ addresses, since, block }: Ask): Promise<Scan> {
-  const places = [...(process.env.SOLANA_RPC_URL ? [process.env.SOLANA_RPC_URL] : []), 'https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
+  const places = nodes(process.env.SOLANA_RPC_URL, 'solana', ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com']);
   return firstOf(places, async (place) => {
     // Only what can't be undone any more.
     const commitment = 'finalized';
