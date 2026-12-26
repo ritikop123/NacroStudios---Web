@@ -77,34 +77,37 @@ export function PayBox({ coin: id, address, units, until }: { coin: string; addr
       {/* Made by the library from our own address and amount. */}
       <div className="qr" role="img" aria-label={`QR code of the ${coin.name} address`} dangerouslySetInnerHTML={{ __html: renderSVG(code, { border: 2 }) }} />
       <ul>
-        <li>This exact amount has to arrive. If your exchange takes its fee from the amount, add the fee on top.</li>
+        <li>Send this exact amount. If your app takes its fee from it, add the fee on top.</li>
         <li data-care={id === 'ltc' || undefined}>{coin.care}</li>
       </ul>
     </div>
   );
 }
 
-/** For a customer who paid while nothing happens, such as after sending another amount. */
+/**
+ * The last step of paying. The exact amount is found without it too, but wallets and exchanges often take a fee nobody
+ * told the customer about, and then the transaction ID is what ties the money to the order.
+ */
 export function SayPaid({ order, claimed }: { order: string; claimed: string | null }) {
   const [problem, setProblem] = useState<PayProblem>();
   const [busy, start] = useTransition();
   return (
-    <details className="change">
-      <summary>I paid, check my transaction ID</summary>
+    <section className="sent" aria-labelledby="sent">
+      <h3 id="sent">After sending, paste your transaction ID</h3>
+      <p>Your wallet or exchange shows it in the details of the payment, sometimes as TXID or hash. With it we find your payment even if a hidden fee made it a little smaller.</p>
       <form onSubmit={(event) => {
         event.preventDefault();
         const text = String(new FormData(event.currentTarget).get('txid') ?? '');
         start(async () => setProblem((await sayPaid(order, text).catch(() => ({ problem: 'failed' as const }))).problem));
       }}>
-        <p>Your payment is normally found without this. Paste the ID from your wallet or exchange if it takes longer than usual, or if a slightly different amount arrived.</p>
         <div className="field">
           <label htmlFor="txid">Transaction ID</label>
           <input id="txid" name="txid" type="text" autoComplete="off" spellCheck={false} defaultValue={claimed ?? ''} aria-invalid={Boolean(problem)} aria-describedby="txid-note" />
           <p className="field-error" id="txid-note" role="alert">{problem && payProblems[problem]}</p>
         </div>
-        <button className="button quiet" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Check it'}</button>
-        {claimed && !problem && <p className="change-done" role="status">We’re looking for this transaction. If we can’t match it to your order by itself, we’ll check it ourselves.</p>}
+        <button className="button" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Confirm my payment'}</button>
+        {claimed && !problem && <p className="change-done" role="status">Got it. We’re looking for this transaction, and this page changes when it’s confirmed. If we can’t match it to your order, we’ll check it ourselves.</p>}
       </form>
-    </details>
+    </section>
   );
 }

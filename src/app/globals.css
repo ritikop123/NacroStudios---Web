@@ -571,7 +571,13 @@ h2 + .change { margin-top: 14px; border-top: 0; }
 .pay li { display: flex; gap: 12px; }
 .pay li::before { content: ''; flex: none; width: 9px; height: 9px; margin-top: 9px; background: var(--copper); }
 .pay li[data-care] { padding: 12px 16px; border-radius: 12px; background: #5a3a1f; color: #ffdcc2; }
-.pay + .change { margin-top: 24px; }
+.sent { margin-block: 24px; padding-top: 24px; border-top: 1px solid #ffffff1c; }
+.sent:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.sent form { display: grid; gap: 18px; margin-top: 16px; }
+.sent form .button { justify-self: start; margin-top: 0; }
+.sent .field-error { color: #ffb3a3; }
+.sent .field-error:empty { display: none; }
+.area-parts .sent .change-done { margin: 0; }
 .change .coins { padding-top: 4px; }
 .area-list + h2 { margin-top: 28px; }
 @media (max-width: 700px) {

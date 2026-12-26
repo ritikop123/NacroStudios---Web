@@ -14,9 +14,9 @@ type Props = { params: Promise<{ id: string }> };
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => ({ title: `Order #${(await params).id}`, robots: { index: false } });
 
 const words: Record<Stage, { title: string; text: string }> = {
-  waiting: { title: 'Pay for your order', text: 'We’re watching for your payment. This page changes by itself when it arrives.' },
+  waiting: { title: 'Pay for your order', text: 'Send the amount below, then paste your transaction ID. This page changes by itself when your payment is confirmed.' },
   seen: { title: 'Your payment is on its way', text: 'We can see it. It only needs to be confirmed by the network now, so you don’t have to do anything. You can close this page.' },
-  late: { title: 'The time to pay ran out', text: 'If you already sent the money, you don’t have to do anything: we keep looking for it for a day. If you didn’t, choose a coin again to get a new amount.' },
+  late: { title: 'The time to pay ran out', text: 'If you already sent the money, paste your transaction ID below: we keep looking for it for a day. If you didn’t, choose a coin again to get a new amount.' },
   look: { title: 'We’re checking your payment', text: 'Your payment arrived, but too late or in a way we have to look at ourselves. We’ll update this order, so you don’t have to send anything again.' },
   paid: { title: 'Paid, thank you!', text: 'Your order is in your client area, where you can download it.' },
   cancelled: { title: 'This order is closed', text: 'It was not paid in time. You can start again whenever you like.' },
@@ -44,6 +44,7 @@ export default async function OrderPage({ params }: Props) {
               // A new amount is a new box, so that nothing of the old one stays behind.
               <PayBox key={payment.units} coin={coin.id} address={payment.address} units={payment.units} until={payment.expiresAt.getTime()} />
             )}
+            {open && <SayPaid order={bill.id} claimed={payment?.claimed ?? null} />}
             {stage === 'late' && coins.length > 0 && <CoinPicker order={bill.id} now={payment?.coin} label="Get a new amount" />}
             {stage === 'seen' && sent && <p>A {sent.name} payment usually needs {sent.wait}.</p>}
             {stage === 'paid' && <Link className="button" href="/client-area">Open my client area</Link>}
@@ -56,7 +57,6 @@ export default async function OrderPage({ params }: Props) {
                 <CoinPicker order={bill.id} now={payment?.coin} label="Switch coin" />
               </details>
             )}
-            {open && <SayPaid order={bill.id} claimed={payment?.claimed ?? null} />}
           </section>
           <section aria-labelledby="order">
             <h2 id="order">Order #{bill.id}</h2>
