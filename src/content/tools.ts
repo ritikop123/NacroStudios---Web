@@ -1,0 +1,44 @@
+// The free tools and their words. A new tool gets an entry here and a page in src/app/tools.
+import type { Kind, PackType, Problem } from '@/lib/converter/types';
+
+export const tools = [
+  {
+    href: '/tools/pack-converter', title: 'Pack Converter',
+    text: 'Drop in a Minecraft item pack and download it ready for our plugin, NacroPacks.',
+    action: 'Convert a pack',
+  },
+];
+
+export const converter = {
+  intro: 'Drop in a Minecraft item pack, check the items, and download a zip that works with NacroPacks.',
+  privacy: 'Your pack never leaves your device. Everything happens in this browser, and nothing is uploaded, not even the file name.',
+  drop: 'Drop your pack here',
+  over: 'Let go to open it',
+  choose: 'Choose a file',
+  limits: 'A .zip or .rar with up to 25,000 files, 600 MB unpacked.',
+  reading: 'Opening your pack…',
+  rights: 'I have the right to use this pack.',
+};
+
+export const supported = [
+  { title: 'Nexo packs', text: 'Items, furniture, blocks, glyphs and recipes move over with their settings.' },
+  { title: 'Packs with only models', text: 'Every model becomes an item. You choose which ones are tools or furniture.' },
+  { title: 'Oraxen and ItemsAdder', text: 'We recognise these packs, but can’t convert them yet. They’re coming soon.' },
+];
+
+export const packTypes: Record<PackType, string> = { nexo: 'Nexo pack', models: 'Pack with only models' };
+export const kinds: Record<Kind, string> = { item: 'Item', tool: 'Tool', furniture: 'Furniture', block: 'Block', armor: 'Armor', template: 'Template' };
+
+export const problems: Record<Problem, string> = {
+  notArchive: 'This isn’t a zip file, or it’s damaged. Download the pack again and drop in the .zip.',
+  sevenZip: 'We can’t open .7z files. Unpack it, zip the folder, and drop that in.',
+  encrypted: 'This pack is locked with a password. Unpack it with the password, zip the folder again, and drop that in.',
+  corrupted: 'This file is damaged and can’t be read. Download the pack again and try once more.',
+  tooMany: 'This pack has more than 25,000 files, which is too many to convert here.',
+  tooBig: 'This pack is larger than 600 MB when unpacked, which is too big to convert here.',
+  oraxen: 'This is an Oraxen pack. We recognise it, but can’t convert it yet. Oraxen support is coming soon.',
+  itemsadder: 'This is an ItemsAdder pack. We recognise it, but can’t convert it yet. ItemsAdder support is coming soon.',
+  unsupported: 'We couldn’t find any items in this file. It needs Nexo item configs, or an assets folder with models or textures.',
+  empty: 'This file is empty.',
+};
+export const crashed = 'Something went wrong while reading this pack. It may be too big for this device, or have something in it we didn’t expect.';

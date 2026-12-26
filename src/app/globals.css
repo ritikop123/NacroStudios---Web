@@ -143,6 +143,9 @@ body:has(.area, .admin) .navbar::before { content: ''; position: absolute; inset
 .door span { display: inline-block; margin-top: 14px; font-weight: 600; text-decoration: underline var(--copper) 2px; text-underline-offset: 6px; }
 .door img { justify-self: end; width: 100%; max-height: clamp(170px, 34vh, 300px); object-fit: contain; transition: scale .8s var(--ease); }
 .door:hover img { scale: 1.05; }
+/* A category or tool on its own is one wide door. */
+.door:only-child { grid-column: 1 / -1; padding-inline: clamp(24px, 4vw, 56px); }
+.door:only-child img { max-height: clamp(200px, 44vh, 380px); }
 .category { padding-block: 104px calc(2 * var(--block) + 20px); background: radial-gradient(ellipse 60% 110% at 76% 60%, #2f6a68, #17393c 48%, var(--night) 84%); }
 .category .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 48px; }
 .category p { max-width: 50ch; margin-top: 14px; font-size: 19px; line-height: 1.5; color: #dbe8e4; }
@@ -331,7 +334,7 @@ h2 + .change { margin-top: 14px; border-top: 0; }
 
 /* Footer */
 .footer { position: relative; padding-block: 72px 36px; background: var(--deep); }
-.footer .wrap { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+.footer .wrap { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 40px; }
 .footer p { max-width: 34ch; margin-top: 12px; color: var(--soft); }
 .footer h2 { margin-bottom: 8px; font-size: 18px; letter-spacing: 0; }
 .footer nav a { transition: color .3s var(--ease), translate .45s var(--ease); display: flex; align-items: center; min-height: 40px; width: fit-content; color: var(--soft); text-decoration: none; }
@@ -354,7 +357,7 @@ h2 + .change { margin-top: 14px; border-top: 0; }
   .navbar .button.quiet { margin-right: 0; }
   .questions { grid-template-columns: minmax(0, 1fr); }
   .breakthrough { width: min(100%, 380px); margin-inline: auto; }
-  .footer .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .footer .wrap { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .footer .wrap > div { grid-column: 1 / -1; }
 }
 

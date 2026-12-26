@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { categories } from '@/content/products';
 import { chapters } from '@/content/site';
+import { tools } from '@/content/tools';
 import { Logo } from './Logo';
 
 export function Footer() {
@@ -16,6 +17,10 @@ export function Footer() {
           {chapters.slice(1).map((chapter) => (
             <Link key={chapter.id} href={categories.some(({ id }) => id === chapter.id) ? `/products/${chapter.id}` : `/#${chapter.id}`}>{chapter.title}</Link>
           ))}
+        </nav>
+        <nav aria-label="Tools">
+          <h2>Tools</h2>
+          {tools.map(({ href, title }) => <Link key={href} href={href}>{title}</Link>)}
         </nav>
         <nav aria-label="Client area">
           <h2>Client area</h2>
