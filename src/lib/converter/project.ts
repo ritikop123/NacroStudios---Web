@@ -2,6 +2,7 @@
 import { archiveKind, type Entry, newBudget, openArchive, type Unrar } from './archive';
 import { onBack } from './back';
 import { cleanId, guessMaterial, idProblems, isArmor, isTool, titled, validMaterial, withKind, wornFindings, wornOnBack, words } from './ids';
+import { itemsAdderAsset, readItemsAdder } from './itemsadder';
 import { type ConfigFile, type Configs, convert, formatOf, sortConfigs, unknownOptions } from './nexo';
 import { readme } from './readme';
 import { fullName, Resources } from './resources';
@@ -15,7 +16,7 @@ const isArchive = (path: string) => /\.(zip|rar|7z)$/i.test(path);
 /** Splits a path at its `assets` folder. */
 const assetPath = (path: string) => {
   const [, before, after] = path.match(/^(.*?)(?<![^/])(assets\/[^/]+\/.+)$/i) ?? [];
-  return after ? { before: before.replace(/\/$/, ''), after: after.replace(/^assets/i, 'assets') } : undefined;
+  return after ? { before: before.replace(/\/$/, ''), after: after.replace(/^assets/i, 'assets') } : itemsAdderAsset(path);
 };
 const shared = (a: string, b: string) => {
   const [one, two] = [a.split('/'), b.split('/')];
@@ -34,6 +35,11 @@ const kindOf = (item: Data): Kind => {
   if (isData(components.equippable) || isArmor(material)) return 'armor';
   return isTool(material) ? 'tool' : 'item';
 };
+/** ItemsAdder has no type for things on the back, so wings and the like get one here, as in a pack with only models. */
+function fromItemsAdder(row: Row, off: Set<string>): Row {
+  const worn = row.kind === 'item' && (row.elytra ? 'elytra' : wornOnBack(row.id) && 'back');
+  return { ...worn ? withKind(row, worn) : row, keep: !off.has(row.id) };
+}
 /** Which option holds the name that players see. */
 const nameKey = (item: Data) => typeof item.itemname !== 'string' && typeof item.customname === 'string' ? 'customname' : 'itemname';
 const furniture = (id: string) => ({ hitbox: { barriers: ['0,0,0'] }, drop: { silktouch: false, loots: [{ nacro_item: id }] } });
@@ -85,9 +91,11 @@ export class Project {
       }
       const formats = new Map(files.map((file) => [file, formatOf(file)]));
       const has = (format: string) => [...formats.values()].includes(format as never);
-      if (has('nexo')) return { type: 'nexo' as const, files: files.filter((file) => { const format = formats.get(file); return !format || format === 'nexo'; }), others: files.filter((file) => { const format = formats.get(file); return format && format !== 'nexo'; }) };
+      for (const type of ['nexo', 'itemsadder'] as const) {
+        const mine = (file: ConfigFile) => formats.get(file) === type || !formats.get(file) && type === 'nexo';
+        if (has(type)) return { type, files: files.filter(mine), others: files.filter((file) => formats.get(file) && !mine(file)) };
+      }
       if (has('oraxen')) throw new PackError('oraxen');
-      if (has('itemsadder')) throw new PackError('itemsadder');
       return entries.some(({ path }) => assetPath(path)) ? { type: 'models' as const, files: [], others: [] } : undefined;
     };
     let found = recognise();
@@ -95,7 +103,7 @@ export class Project {
     if (!found) throw new PackError('unsupported', broken[0]);
     if (found.type === 'nexo') await unpack((path) => /(^|\/)external_packs\//i.test(path));
     for (const problem of broken) findings.add('error', 'This YAML file has a mistake in it and was left out', problem);
-    for (const { path } of found.others) findings.add('skipped', 'Configs for another plugin. The Nexo ones were used', path);
+    for (const { path } of found.others) findings.add('skipped', `Configs for another plugin. The ${found.type === 'nexo' ? 'Nexo' : 'ItemsAdder'} ones were used`, path);
 
     // The assets closest to the configs come first, then the ones that are least deep.
     const places = new Map<string, { entry: Entry; path: string }[]>();
@@ -109,15 +117,18 @@ export class Project {
       if (list) list.push({ entry, path: asset.after });
       else places.set(asset.before, [{ entry, path: asset.after }]);
     }
-    const home = found.files.find((file) => formatOf(file) === 'nexo')?.path ?? '';
+    const home = found.files.find((file) => formatOf(file) === found.type)?.path ?? '';
     const order = [...places.keys()].sort((a, b) => shared(b, home) - shared(a, home) || a.split('/').length - b.split('/').length || a.localeCompare(b));
     const resources = new Resources(findings);
     for (const place of order) resources.add(places.get(place)!);
 
     const base = fileName.replace(/\.\w+$/, '').replace(/[ _-]*\(\d+\)$/, '');
-    const name = (order[0] ?? home).split('/').slice(0, order.length ? undefined : -1).reverse().find((part) => part && !/^(nexo|nacropacks|pack|packs|resource ?_?packs?|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i.test(part)) ?? base;
-    const configs = found.type === 'nexo' ? sortConfigs(found.files, findings) : { items: [], glyphs: [], recipes: new Map() };
-    const sources = found.type === 'nexo' ? nexoRows(configs, resources, findings) : modelRows(resources, findings);
+    const name = (order[0] ?? home).split('/').slice(0, order.length ? undefined : -1).reverse().find((part) => part && !/^(nexo|nacropacks|itemsadder|configs|pack|packs|resource ?_?packs?|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i.test(part)) ?? base;
+    const old = found.type === 'itemsadder' ? readItemsAdder(found.files, resources, findings) : undefined;
+    const configs = old ?? (found.type === 'nexo' ? sortConfigs(found.files, findings) : { items: [], glyphs: [], recipes: new Map() });
+    const sources = found.type === 'models' ? modelRows(resources, findings) : nexoRows(configs, resources, findings);
+    if (old) for (const source of sources) source.row = fromItemsAdder(source.row, old.off);
+    if (!sources.length && !configs.glyphs.length && !configs.recipes.size) throw new PackError('unsupported');
     return new Project(found.type, name, resources, configs, sources, findings.list());
   }
 
@@ -135,19 +146,19 @@ export class Project {
     return { type: this.type, name: this.name, rows, materials: vanilla.materials, report: { converted: this.summary(rows), findings: this.findings } };
   }
 
-  /** What an item looks like. With `back`, on the back of a player. */
-  preview(key: number, back = false): Preview {
+  /** What an item looks like. With `back`, on the back of a player at that size. */
+  preview(key: number, back = 0): Preview {
     try {
       const model = modelOf(this.sources[key], this.resources);
       const preview = this.resources.preview(model);
-      const boxes = back && solid(preview);
-      return boxes && preview.kind !== 'none' ? { kind: 'model', boxes, textures: preview.textures, turn: [0, 0, 0], worn: this.back(this.sources[key], boxes) } : preview;
+      const boxes = back ? solid(preview) : undefined;
+      return boxes && preview.kind !== 'none' ? { kind: 'model', boxes, textures: preview.textures, turn: [0, 0, 0], worn: this.back(this.sources[key], boxes, preview, back) } : preview;
     } catch {
       return { kind: 'none' };
     }
   }
-  private back(source: Source, boxes: Box[]): Display {
-    return onBack(boxes, source.row.id, this.resources.onHead(modelOf(source, this.resources)));
+  private back(source: Source, boxes: Box[], preview: Preview, size: number): Display {
+    return onBack(boxes, source.row.id, preview.kind === 'model' ? preview.turn : [0, 0, 0], size, this.resources.onHead(modelOf(source, this.resources)));
   }
 
   /** Writes the download. `rows` is the table as the visitor left it. */
@@ -185,8 +196,8 @@ export class Project {
     const worn = (row: Row) => {
       const source = this.sources[row.key];
       const model = modelOf(source, this.resources);
-      const boxes = solid(this.resources.preview(model)) ?? [];
-      text(`pack/external_packs/${folder}/assets/${slug}/models/worn/${row.id}.json`, JSON.stringify({ ...model, display: { head: this.back(source, boxes) } }, null, 2));
+      const preview = this.resources.preview(model);
+      text(`pack/external_packs/${folder}/assets/${slug}/models/worn/${row.id}.json`, JSON.stringify({ ...model, display: { head: this.back(source, solid(preview) ?? [], preview, row.size ?? 1) } }, null, 2));
       return `${slug}:worn/${row.id}`;
     };
     text(`items/${slug}.yml`, writeYaml(kept.map((row) => [row.id, wearable(row, this.item(row, convert(this.sources[row.key].item, how(row.id)) as Data | undefined), worn)])));
@@ -352,6 +363,7 @@ function nexoRows(configs: Configs, resources: Resources, findings: Findings): S
         if (/^(model|parent|parent_model|\w+_models?)$/.test(option)) missing += need('model', value, `item ${id}`);
         if (/^(textures?|\w+_textures?)$/.test(option)) missing += need('texture', value, `item ${id}`);
       }
+      for (const [option, value] of Object.entries(isData(item.CustomArmor) ? item.CustomArmor : {})) if (option !== 'id') missing += need('texture', value, `item ${id}`);
     }
     if (missing) row.notes.push('Some of its files are missing');
     const unknown = unknownOptions(item);

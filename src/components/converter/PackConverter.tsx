@@ -78,7 +78,7 @@ export function PackConverter() {
   };
   // What was downloaded no longer matches the table once something changes.
   const change = useCallback((next: (rows: Row[]) => Row[]) => { setRows(next); forget(); }, [forget]);
-  const preview = useCallback((key: number, back: boolean): Promise<Preview> => worker.current?.preview(key, back).catch(() => ({ kind: 'none' as const })) ?? Promise.resolve({ kind: 'none' }), []);
+  const preview = useCallback((key: number, back: number): Promise<Preview> => worker.current?.preview(key, back).catch(() => ({ kind: 'none' as const })) ?? Promise.resolve({ kind: 'none' }), []);
 
   const wrong = useMemo(() => idProblems(rows).size + rows.filter((row) => row.keep && !validMaterial(row)).length, [rows]);
   const kept = rows.filter(({ keep }) => keep).length;
