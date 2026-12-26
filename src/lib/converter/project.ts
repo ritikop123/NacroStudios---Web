@@ -4,6 +4,7 @@ import { onBack } from './back';
 import { cleanId, guessMaterial, idProblems, isArmor, isTool, titled, validMaterial, withKind, wornFindings, wornOnBack, words } from './ids';
 import { itemsAdderAsset, readItemsAdder } from './itemsadder';
 import { type ConfigFile, type Configs, convert, formatOf, sortConfigs, unknownOptions } from './nexo';
+import { oraxenAsset, readOraxen } from './oraxen';
 import { readme } from './readme';
 import { fullName, Resources } from './resources';
 import { type Analysis, type Box, type Display, type Finding, Findings, type Kind, PackError, type PackType, type Preview, type Report, type Row } from './types';
@@ -16,7 +17,7 @@ const isArchive = (path: string) => /\.(zip|rar|7z)$/i.test(path);
 /** Splits a path at its `assets` folder. */
 const assetPath = (path: string) => {
   const [, before, after] = path.match(/^(.*?)(?<![^/])(assets\/[^/]+\/.+)$/i) ?? [];
-  return after ? { before: before.replace(/\/$/, ''), after: after.replace(/^assets/i, 'assets') } : itemsAdderAsset(path);
+  return after ? { before: before.replace(/\/$/, ''), after: after.replace(/^assets/i, 'assets') } : oraxenAsset(path) ?? itemsAdderAsset(path);
 };
 const shared = (a: string, b: string) => {
   const [one, two] = [a.split('/'), b.split('/')];
@@ -35,14 +36,18 @@ const kindOf = (item: Data): Kind => {
   if (isData(components.equippable) || isArmor(material)) return 'armor';
   return isTool(material) ? 'tool' : 'item';
 };
-/** ItemsAdder has no type for things on the back, so wings and the like get one here, as in a pack with only models. */
-function fromItemsAdder(row: Row, off: Set<string>): Row {
+/** Oraxen and ItemsAdder have no type for things on the back, so wings and the like get one here, as in a pack with only models. */
+function withWorn(row: Row, off?: Set<string>): Row {
   const worn = row.kind === 'item' && (row.elytra ? 'elytra' : wornOnBack(row.id) && 'back');
-  return { ...worn ? withKind(row, worn) : row, keep: !off.has(row.id) };
+  return { ...worn ? withKind(row, worn) : row, keep: !off?.has(row.id) };
 }
 /** Which option holds the name that players see. */
 const nameKey = (item: Data) => typeof item.itemname !== 'string' && typeof item.customname === 'string' ? 'customname' : 'itemname';
 const furniture = (id: string) => ({ hitbox: { barriers: ['0,0,0'] }, drop: { silktouch: false, loots: [{ nacro_item: id }] } });
+
+const plugins: Record<PackType, string> = { nexo: 'Nexo', oraxen: 'Oraxen', itemsadder: 'ItemsAdder', models: '' };
+/** Folders and files whose name says nothing about the pack. */
+const common = /^(nexo|oraxen|nacropacks|itemsadder|configs|pack|packs|resource ?_?packs?|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i;
 
 /** What a row was made from. */
 type Source = { row: Row; item?: Data; model?: string; texture?: string };
@@ -91,25 +96,25 @@ export class Project {
       }
       const formats = new Map(files.map((file) => [file, formatOf(file)]));
       const has = (format: string) => [...formats.values()].includes(format as never);
-      for (const type of ['nexo', 'itemsadder'] as const) {
-        const mine = (file: ConfigFile) => formats.get(file) === type || !formats.get(file) && type === 'nexo';
+      for (const type of ['nexo', 'oraxen', 'itemsadder'] as const) {
+        const mine = (file: ConfigFile) => formats.get(file) === type || !formats.get(file) && type !== 'itemsadder';
         if (has(type)) return { type, files: files.filter(mine), others: files.filter((file) => formats.get(file) && !mine(file)) };
       }
-      if (has('oraxen')) throw new PackError('oraxen');
       return entries.some(({ path }) => assetPath(path)) ? { type: 'models' as const, files: [], others: [] } : undefined;
     };
     let found = recognise();
     for (let depth = 0; !found && depth < 2 && await unpack(() => true); depth++) found = recognise();
     if (!found) throw new PackError('unsupported', broken[0]);
-    if (found.type === 'nexo') await unpack((path) => /(^|\/)external_packs\//i.test(path));
+    if (found.type === 'nexo' || found.type === 'oraxen') await unpack((path) => /(^|\/)external_packs\//i.test(path));
     for (const problem of broken) findings.add('error', 'This YAML file has a mistake in it and was left out', problem);
-    for (const { path } of found.others) findings.add('skipped', `Configs for another plugin. The ${found.type === 'nexo' ? 'Nexo' : 'ItemsAdder'} ones were used`, path);
+    for (const { path } of found.others) findings.add('skipped', `Configs for another plugin. The ${plugins[found.type]} ones were used`, path);
 
     // The assets closest to the configs come first, then the ones that are least deep.
     const places = new Map<string, { entry: Entry; path: string }[]>();
     for (const entry of entries) {
       const asset = assetPath(entry.path);
-      if (!asset) {
+      // A pack for several plugins holds its files more than once.
+      if (!asset || found.type !== 'oraxen' && found.type !== 'models' && oraxenAsset(entry.path)) {
         if (!isYaml(entry.path)) findings.add('skipped', 'Not needed on the server, so left out', entry.path);
         continue;
       }
@@ -123,11 +128,14 @@ export class Project {
     for (const place of order) resources.add(places.get(place)!);
 
     const base = fileName.replace(/\.\w+$/, '').replace(/[ _-]*\(\d+\)$/, '');
-    const name = (order[0] ?? home).split('/').slice(0, order.length ? undefined : -1).reverse().find((part) => part && !/^(nexo|nacropacks|itemsadder|configs|pack|packs|resource ?_?packs?|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i.test(part)) ?? base;
-    const old = found.type === 'itemsadder' ? readItemsAdder(found.files, resources, findings) : undefined;
-    const configs = old ?? (found.type === 'nexo' ? sortConfigs(found.files, findings) : { items: [], glyphs: [], recipes: new Map() });
+    const folders = (order[0] ?? home).split('/').slice(0, order.length ? undefined : -1).reverse();
+    const config = home.split('/').pop()!.replace(/\.\w+$/, '');
+    const name = folders.find((part) => part && !common.test(part)) ?? (common.test(base) && config && !common.test(config) ? config : base);
+    const itemsAdder = found.type === 'itemsadder' ? readItemsAdder(found.files, resources, findings) : undefined;
+    const sorted = itemsAdder ?? sortConfigs(found.files, findings);
+    const configs = found.type === 'oraxen' ? readOraxen(sorted, resources, findings) : sorted;
     const sources = found.type === 'models' ? modelRows(resources, findings) : nexoRows(configs, resources, findings);
-    if (old) for (const source of sources) source.row = fromItemsAdder(source.row, old.off);
+    if (itemsAdder || found.type === 'oraxen') for (const source of sources) source.row = withWorn(source.row, itemsAdder?.off);
     if (!sources.length && !configs.glyphs.length && !configs.recipes.size) throw new PackError('unsupported');
     return new Project(found.type, name, resources, configs, sources, findings.list());
   }
