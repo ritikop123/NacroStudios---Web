@@ -9,7 +9,7 @@ import { Showcase } from '@/components/Showcase';
 import type { Photo } from '@/content/blocks';
 import { categories } from '@/content/products';
 import type { EditableProduct } from '@/lib/admin';
-import { type ProductForm, toSlug } from '@/lib/product-form';
+import { type ProductForm, toCents, toSlug } from '@/lib/product-form';
 import type { Status } from '@/lib/shop';
 import { videoId } from '@/lib/video';
 import { Field, Pairs } from './fields';
@@ -29,7 +29,7 @@ const start = (category: string, product?: EditableProduct): ProductForm => (pro
   gallery: product.gallery, video: product.video, blocks: product.blocks, status: product.status,
 } : {
   category, slug: '', name: '', summary: '', points: [], works: '', image: null, alt: '', price: '', serverLimit: '1',
-  facts: [['Version', '1.0']], gallery: [], video: '', blocks: [], status: 'draft',
+  facts: [], gallery: [], video: '', blocks: [], status: 'draft',
 });
 
 export function ProductEditor({ category, product }: { category: string; product?: EditableProduct }) {
@@ -91,7 +91,10 @@ export function ProductEditor({ category, product }: { category: string; product
               {categories.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
             </select>
           </div>
-          <Field label="Price in US dollars" placeholder="9.99" value={values.price} onChange={set('price')} max={20} />
+          <div>
+            <Field label="Price in US dollars" placeholder="9.99" value={values.price} onChange={set('price')} max={20} />
+            <label className="tick"><input type="checkbox" checked={toCents(values.price) === 0} onChange={(event) => set('price')(event.target.checked ? '0' : '')} />Free for everyone with an account</label>
+          </div>
           <Field label="Works on" placeholder="Paper 1.21" value={values.works} onChange={set('works')} max={100} />
         </div>
         <Field label="Points on the card, one per line" hint="Four short ones fill the card nicely." rows={4} value={values.points.join('\n')} onChange={(text) => set('points')(text.split('\n'))} />
@@ -155,6 +158,7 @@ export function ProductEditor({ category, product }: { category: string; product
           </select>
         </div>
         <p id="status-text" role="status" data-problem={Boolean(message.problem)}>{message.problem ?? message.done ?? (dirty ? 'You have changes that are not saved.' : statuses.find(({ value }) => value === values.status)?.text)}</p>
+        {saved && <Link className="button quiet" href={`/admin/products/${saved.id}/updates`}>Files and updates</Link>}
         {saved && <Link className="button quiet" href={`/products/${saved.category}/${saved.slug}`} target="_blank">View page</Link>}
         <button className="button" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
       </div>

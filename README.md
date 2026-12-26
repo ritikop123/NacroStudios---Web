@@ -29,6 +29,20 @@ npm run lint && npm run typecheck
 
 `npm run dev` starts a small database of its own, kept in `.nacrostudios-dev` in your home folder, so nothing else has to be installed. Delete that folder to start empty. While it runs, `npm run admin -- name@example.com` makes a registered account an admin there. For the real site, run `bash make-admin.sh name@example.com` in `/root/nacro-setup` on the server.
 
+## Downloads and updates
+
+Each product has a page `/admin/products/<id>/updates` where admins upload its jar or zip with a version number and what changed. The newest one is the download; the older ones stay available until deleted. Everyone sees the versions on the product's page. The client area offers the files to the accounts that own the product (`src/lib/releases.ts`): a paid order, a free one, or a licence given by hand, unless it was refunded, paused or revoked.
+
+Files are kept in the database, in pieces of 0.5 MB that the browser sends and puts together itself, because Cloudflare's free plan gives one request 10 ms of processor time. The most is 500 MB per file (`src/content/files.ts`).
+
+## Crypto payments
+
+`src/content/coins.ts` holds the coins and the public addresses customers pay to. A coin without an address is not offered. Never put a private key or recovery phrase there.
+
+Everyone pays to the same address, so each payment asks for an amount of its own, a little above the price. `src/lib/chains.ts` reads public explorers and nodes, and `src/lib/payments.ts` matches what arrived to an order, marks it paid and hands out the licences. It runs every minute (`worker.mjs`, times in `wrangler.jsonc`) and while a payment page is open. What does not match by itself, such as a wrong amount or a second payment, waits for an admin at `/admin/payments`.
+
+It all works without keys. These optional Worker secrets raise the limits of the services it reads: `TRONGRID_API_KEY`, `ETHERSCAN_API_KEY`, and `BSC_RPC_URL` (a node that allows `eth_getLogs`).
+
 ## Cloudflare
 
 The site is built for Cloudflare Workers with [OpenNext](https://opennext.js.org/cloudflare) and reaches the database through Hyperdrive (`wrangler.jsonc`). `npm run preview` runs that build locally against `npm run dev`'s database, and `npm run deploy` puts it online.

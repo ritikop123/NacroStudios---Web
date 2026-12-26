@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NextStep } from '@/components/NextStep';
 import { Photo } from '@/components/Photo';
-import { categories } from '@/content/products';
-import { money } from '@/lib/money';
+import { categories, freeLabel } from '@/content/products';
+import { price } from '@/lib/money';
 import { listed } from '@/lib/shop';
 
 // Products change in the dashboard, so every visit asks the database.
@@ -48,15 +48,14 @@ export default async function CategoryPage({ params }: Props) {
             <li className="product" key={product.id}>
               {product.image && <Photo image={product.image} alt={product.alt} priority={i === 0} sizes="(max-width: 700px) 92vw, 30vw" />}
               <div>
-                <div className="name"><h2>{product.name}</h2><strong>{money(product.cents, product.currency)}</strong></div>
+                <div className="name"><h2>{product.name}</h2><strong>{price(product.cents, product.currency)}</strong></div>
                 <p>{product.summary}</p>
                 <ul>
                   {product.points.map((point, i) => <li key={i}>{point}</li>)}
                 </ul>
                 {product.works && <p className="works">Works on {product.works}</p>}
                 <div className="buy">
-                  {/* Buying starts with an account. The checkout goes here once there is one. */}
-                  <Link className="button" href="/register" aria-label={`${buy}: ${product.name}`}>{buy}</Link>
+                  <Link className="button" href={`/checkout/${id}/${product.slug}`} prefetch={false} aria-label={`${product.cents ? buy : freeLabel}: ${product.name}`}>{product.cents ? buy : freeLabel}</Link>
                   <Link className="button quiet" href={`/products/${id}/${product.slug}`} aria-label={`Explore ${product.name}`}>Explore</Link>
                 </div>
               </div>

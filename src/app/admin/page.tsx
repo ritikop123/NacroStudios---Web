@@ -10,8 +10,11 @@ const did: Record<string, (c: Activity) => string> = {
   'admin.product.added': (c) => `added ${c.name ?? 'something'}`,
   'admin.product.saved': (c) => `changed ${c.name ?? 'something'}`,
   'admin.product.deleted': (c) => `deleted ${c.name ?? 'something'}`,
+  'admin.release.added': (c) => `published ${c.name ?? 'a new version'}`,
+  'admin.release.deleted': (c) => `deleted ${c.name ?? 'a version'}`,
   'admin.user.promoted': (c) => `made ${c.name ?? 'someone'} an admin`,
   'admin.user.demoted': (c) => `removed ${c.name ?? 'someone'} as an admin`,
+  'admin.order.paid': (c) => `marked ${c.name ?? 'an order'} as paid`,
   'admin.licence.granted': (c) => `granted a licence to ${c.name ?? 'a customer'}`,
   'admin.licence.status': (c) => licenceStatus[c.status ?? ''] ?? 'changed a licence',
 };

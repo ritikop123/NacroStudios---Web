@@ -21,8 +21,6 @@ export type Licence = {
   expiresAt: Date | null;
   createdAt: Date;
   servers: LicenceServer[];
-  /** The newest published download for this product, if there is one yet. */
-  download: { version: string; releaseId: string } | null;
 };
 
 // Readable groups, from letters and digits that are hard to mix up (no O/0, I/1). 20 characters
@@ -43,19 +41,13 @@ async function insertLicence(
 ): Promise<{ id: string; key: string }> {
   // A key clash (unique violation) is astronomically unlikely, but retry a few times rather than fail a sale.
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const key = newLicenceKey();
-    try {
-      const [row] = await run<{ id: string; key: string }>(
-        `insert into licences (licence_key, user_id, product_id, order_item_id, server_limit)
-         values ($1, $2, $3, $4, $5) returning id::text, licence_key as key`,
-        [key, fields.userId, fields.productId, fields.orderItemId, fields.serverLimit],
-      );
-      return row;
-    } catch (error) {
-      const { code, constraint } = error as { code?: string; constraint?: string };
-      if (code === '23505' && constraint === 'licences_licence_key') continue; // key clash: try another
-      throw error;
-    }
+    // "do nothing" instead of an error, which would end the transaction and make trying again useless.
+    const [row] = await run<{ id: string; key: string }>(
+      `insert into licences (licence_key, user_id, product_id, order_item_id, server_limit)
+       values ($1, $2, $3, $4, $5) on conflict (licence_key) do nothing returning id::text, licence_key as key`,
+      [newLicenceKey(), fields.userId, fields.productId, fields.orderItemId, fields.serverLimit],
+    );
+    if (row) return row;
   }
   throw new Error('Could not generate a unique licence key.');
 }
@@ -63,25 +55,21 @@ async function insertLicence(
 /**
  * Creates the licences a paid order earns: one per order item whose product needs a licence
  * (its `server_limit` is set). Safe to call more than once for the same order — a licence already
- * made for an item is left as it is — so a payment notice that arrives twice does no harm. This is
- * what the checkout will call once a payment is confirmed.
+ * made for an item is left as it is. Pass the transaction that marks the order paid, so that there
+ * is never a paid order without its licences.
  */
-export async function issueLicencesForOrder(orderId: string): Promise<number> {
-  return transaction(async (run) => {
-    const items = await run<{ orderItemId: string; userId: string; productId: string; serverLimit: number }>(
-      `select i.id::text as "orderItemId", o.user_id::text as "userId", i.product_id::text as "productId", p.server_limit as "serverLimit"
-       from order_items i
-       join orders o on o.id = i.order_id
-       join products p on p.id = i.product_id
-       where i.order_id = $1 and o.status = 'paid' and p.server_limit is not null
-         and not exists (select 1 from licences l where l.order_item_id = i.id)`,
-      [orderId],
-    );
-    for (const item of items) {
-      await insertLicence(run, { userId: item.userId, productId: item.productId, orderItemId: item.orderItemId, serverLimit: item.serverLimit });
-    }
-    return items.length;
-  });
+export async function issueLicencesForOrder(orderId: string, run: Query): Promise<number> {
+  const items = await run<{ orderItemId: string; userId: string; productId: string; serverLimit: number }>(
+    `select i.id::text as "orderItemId", o.user_id::text as "userId", i.product_id::text as "productId", p.server_limit as "serverLimit"
+     from order_items i
+     join orders o on o.id = i.order_id
+     join products p on p.id = i.product_id
+     where i.order_id = $1 and o.status = 'paid' and p.server_limit is not null
+       and not exists (select 1 from licences l where l.order_item_id = i.id)`,
+    [orderId],
+  );
+  for (const item of items) await insertLicence(run, item);
+  return items.length;
 }
 
 /** Grants a licence to an account by hand (no order behind it). Used by the admin dashboard and, later, support. */
@@ -98,17 +86,12 @@ const serversOf = `coalesce((
   select json_agg(json_build_object('id', s.id::text, 'label', s.label, 'ip', host(s.ip), 'port', s.port, 'lastSeen', s.last_seen_at) order by s.id)
   from licence_servers s where s.licence_id = l.id), '[]')`;
 
-const downloadOf = `(
-  select json_build_object('version', r.version, 'releaseId', r.id::text)
-  from releases r where r.product_id = l.product_id and r.published_at is not null
-  order by r.published_at desc, r.id desc limit 1)`;
-
-/** Every licence an account holds, newest first, with its servers and latest download. */
+/** Every licence an account holds, newest first, with its servers. */
 export async function licencesOf(userId: string): Promise<Licence[]> {
   return query<Licence>(
     `select l.id::text, l.licence_key as key, l.product_id::text as "productId", p.name as product, p.category_id as category, p.slug,
        l.server_limit as "serverLimit", l.status, l.expires_at as "expiresAt", l.created_at as "createdAt",
-       ${serversOf} as servers, ${downloadOf} as download
+       ${serversOf} as servers
      from licences l join products p on p.id = l.product_id
      where l.user_id = $1 order by l.created_at desc, l.id desc`,
     [userId],

@@ -518,8 +518,6 @@ h2 + .change { margin-top: 14px; border-top: 0; }
 .licence-key dd { margin: 4px 0 0; }
 .licence-key code, .server-row code { font-size: 17px; letter-spacing: .5px; padding: 4px 10px; border-radius: 8px; background: #06110f; color: #c9f5e9; overflow-wrap: anywhere; }
 .licence-note { margin: 8px 0 0; font-size: 14.5px; color: var(--soft); }
-.licence-download { margin-top: 14px; font-size: 15.5px; }
-.licence-download .muted { color: var(--soft); }
 .licence-warn { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #3a2420; color: #ffd0c4; font-size: 15px; }
 .licence-servers { margin-top: 18px; padding-top: 16px; border-top: 1px solid #ffffff14; }
 .licence-servers h4 { margin: 0; font-size: 16px; }
@@ -540,3 +538,74 @@ h2 + .change { margin-top: 14px; border-top: 0; }
 .server-full { margin: 0; font-size: 14.5px; color: var(--soft); }
 .servers .field-error { margin-top: 4px; }
 @media (min-width: 560px) { .server-fields { grid-template-columns: 1fr 1.4fr 0.7fr; align-items: end; } }
+
+/* Checkout and paying for an order */
+@media (min-width: 901px) { .area-parts.pay-parts:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); } }
+.coins fieldset { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.coins legend { margin-bottom: 14px; padding: 0; font: 600 24px/1.15 var(--display); }
+.coins label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 64px; padding: 10px 18px; border-radius: 14px; background: #17393c; box-shadow: inset 0 0 0 1px transparent; cursor: pointer; transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
+.coins label:hover { background: #1f484b; }
+.coins label:has(:checked) { background: #1f484b; box-shadow: inset 0 0 0 2px var(--copper); }
+.coins label:has(:focus-visible) { outline: 3px solid var(--patina); outline-offset: 3px; }
+.coins input { width: 20px; height: 20px; margin: 0; accent-color: var(--copper); outline: 0; }
+.coins b { display: block; }
+.coins small { font-size: 15px; color: var(--soft); }
+.coins .button[aria-disabled='true'] { opacity: .7; cursor: progress; }
+.area-parts .field-error { color: #ffb3a3; }
+.area-parts .field-error:empty { display: none; }
+.area-parts .pay-note { margin-top: 20px; font-size: 16px; }
+.pay-order img { width: min(100%, 240px); margin: 0 auto 10px; }
+.pay { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 32px; align-items: start; }
+.pay-lines { display: grid; gap: 22px; }
+.pay h3 { font: 500 16px/1.4 var(--body); letter-spacing: 0; color: var(--soft); }
+.pay-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.area-parts .pay-value { margin-top: 6px; padding: 8px 8px 8px 16px; border-radius: 14px; background: #0a1618; color: var(--text); }
+.pay-value b { font: 600 24px/1.2 var(--display); }
+.pay-value code { flex: 1 1 200px; font: 16px/1.45 ui-monospace, 'Cascadia Code', Consolas, monospace; overflow-wrap: anywhere; }
+.pay-value .button { min-width: 92px; min-height: 44px; margin: 0; }
+.area-parts .pay-lines > p { margin: 0; }
+.time-left { color: var(--text); font-variant-numeric: tabular-nums; }
+.qr { width: 184px; overflow: hidden; border-radius: 14px; background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
+.pay ul { grid-column: 1 / -1; display: grid; gap: 10px; }
+.pay li { display: flex; gap: 12px; }
+.pay li::before { content: ''; flex: none; width: 9px; height: 9px; margin-top: 9px; background: var(--copper); }
+.pay + .change { margin-top: 24px; }
+.change .coins { padding-top: 4px; }
+.area-list + h2 { margin-top: 28px; }
+@media (max-width: 700px) {
+  .pay { grid-template-columns: minmax(0, 1fr); }
+  .qr { justify-self: center; }
+  .coins label { grid-template-columns: auto minmax(0, 1fr); }
+  .coins label > small { grid-column: 2; }
+}
+
+/* Downloads and updates */
+.tag { display: inline-block; padding: 3px 10px; border-radius: 7px; background: #ffffff1a; white-space: nowrap; }
+.tag[data-tone='paid'], .tag[data-tone='published'] { background: #1f5a50; color: #c9f5e9; }
+.tag[data-tone='pending'], .tag[data-tone='draft'] { background: #5a3a1f; color: #ffdcc2; }
+.tag { font: 500 15px/1.6 var(--body); letter-spacing: 0; }
+.download { display: grid; gap: 8px; }
+.button.small { min-height: 46px; padding: 10px 18px; }
+.deal .download .button { width: 100%; }
+.area-parts .download .button, .area-parts .downloads p { margin-top: 0; }
+.field-error { overflow-wrap: anywhere; }
+.updates { display: grid; gap: 18px; margin-top: 20px; }
+.version { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 20px 24px; border-radius: 16px; background: #0a161866; }
+.version h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; font-size: 21px; overflow-wrap: anywhere; }
+.version time { color: var(--soft); font-size: 16px; }
+.version > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
+.notes { overflow-wrap: anywhere; }
+.updates .change .version { margin-bottom: 14px; }
+.area-parts > .downloads { grid-column: 1 / -1; }
+.owned { display: grid; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.owned > li { display: grid; gap: 10px; padding: 18px 22px; border-radius: 14px; background: #0f2023; }
+.owned-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.owned-top h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 20px; }
+.owned-top a { color: var(--text); text-underline-offset: 4px; }
+.owned-top p { font-size: 16px; }
+.owned .version { background: #17393c; }
+.owned .notes, .releases .notes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: #dbe8e4; }
+:is(.owned, .releases) .notes li { position: relative; padding-left: 22px; }
+:is(.owned, .releases) .notes li::before { content: ''; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; background: var(--copper); }
+.tag[data-tone='update'] { background: var(--copper); color: #1d0d05; font-weight: 600; }

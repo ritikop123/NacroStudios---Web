@@ -23,7 +23,7 @@ export default async function Licences({ searchParams }: { searchParams: Search 
       <h1>Licences</h1>
       <section className="panel">
         <h2>Grant a licence</h2>
-        <p>Gives a registered customer a licence by hand, with no order behind it — for support, or to test before checkout is built.</p>
+        <p>Gives a registered customer a licence by hand, with no order behind it — for support or testing. Paid orders get theirs automatically.</p>
         <GrantLicence products={products} />
       </section>
 

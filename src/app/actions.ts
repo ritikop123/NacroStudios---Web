@@ -32,9 +32,11 @@ async function tooMany(limits: { key: string; most: number; minutes: number }[])
 
 // Cloudflare sets this itself; a visitor can't choose it. Missing in development.
 const visitor = async () => (await headers()).get('cf-connecting-ip') ?? 'local';
+/** Where to go after logging in: the checkout someone came from, and never another website. */
+const onward = (next: unknown) => (/^\/checkout\/[a-z0-9-]+\/[a-z0-9-]+$/.test(text(next)) ? text(next) : '/client-area');
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-export async function register(typed: { name: string; email: string; password: string }): Promise<Refusal> {
+export async function register(typed: { name: string; email: string; password: string; next?: string }): Promise<Refusal> {
   const name = text(typed?.name).trim();
   const email = text(typed?.email).trim();
   const password = text(typed?.password);
@@ -55,10 +57,10 @@ export async function register(typed: { name: string; email: string; password: s
     console.error('Register failed:', error);
     return { problem: 'failed' };
   }
-  redirect('/client-area');
+  redirect(onward(typed?.next));
 }
 
-export async function login(typed: { email: string; password: string }): Promise<Refusal> {
+export async function login(typed: { email: string; password: string; next?: string }): Promise<Refusal> {
   const email = text(typed?.email).trim().toLowerCase();
   const password = text(typed?.password);
   if (!isEmail(email)) return { field: 'email', problem: 'badEmail' };
@@ -81,7 +83,7 @@ export async function login(typed: { email: string; password: string }): Promise
     console.error('Login failed:', error);
     return { problem: 'failed' };
   }
-  redirect('/client-area');
+  redirect(onward(typed?.next));
 }
 
 /** The boxes for changing how someone logs in: the new email address or password, and the password they have now. */

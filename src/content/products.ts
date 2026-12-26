@@ -8,6 +8,9 @@ export type Category = {
   /** The label on each buy button. */ buy: string; intro: string; image: StaticImageData;
 };
 
+/** Instead of `buy` on a product that costs nothing. */
+export const freeLabel = 'Get it free';
+
 export const categories: Category[] = [
   {
     id: 'plugins', title: 'Plugins', one: 'plugin', buy: 'Buy plugin', short: 'Add features to the server you already run.',

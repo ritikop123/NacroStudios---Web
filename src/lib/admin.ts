@@ -50,11 +50,12 @@ export const users = (filter: { show?: string; search?: string; page?: number } 
     [filter.search ? like(filter.search) : null, filter.show ?? ''],
   );
 
-export type ProductRow = Product & { sold: number };
+export type ProductRow = Product & { sold: number; /** The latest version customers can download. */ version: string | null };
 export const products = () =>
   query<ProductRow>(
     `select id::text, category_id as category, slug, name, summary, points, works, image, image_alt as alt, price_cents as cents, currency, status,
-       (select count(*)::int from order_items i join orders o on o.id = i.order_id where i.product_id = products.id and o.status = 'paid') as sold
+       (select count(*)::int from order_items i join orders o on o.id = i.order_id where i.product_id = products.id and o.status = 'paid') as sold,
+       (select version from releases where product_id = products.id and published_at is not null order by published_at desc, id desc limit 1) as version
      from products order by position, id`);
 
 export type EditableProduct = FullProduct & { serverLimit: number | null; /** Changes with every save, to notice when two people edit at once. */ stamp: string };

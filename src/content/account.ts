@@ -74,6 +74,8 @@ export type Problem = (typeof problems)[ProblemName];
 export const area = {
   title: 'Client area',
   text: 'Everything you buy from NacroStudios shows up here.',
+  waiting: 'Not paid yet',
+  open: 'Open order',
   bought: 'Your purchases',
   empty: 'You haven’t bought anything yet.',
   shop: 'View products',
@@ -82,8 +84,6 @@ export const area = {
     empty: 'Your plugin licences will appear here once you buy one.',
     key: 'Licence key',
     keyNote: 'Paste this into the plugin’s config.yml as your licence key.',
-    download: 'Download',
-    noDownload: 'The download will appear here.',
     servers: 'Your servers',
     serversNote: (limit: number) =>
       `Add the public IP and port of each Minecraft server this licence runs on. You can use up to ${limit} ${limit === 1 ? 'server' : 'servers'}. Changes take effect when you restart that server.`,
