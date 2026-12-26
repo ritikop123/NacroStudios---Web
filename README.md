@@ -9,6 +9,7 @@ npm install
 npm run dev        # http://localhost:3000
 npm run build && npm start
 npm run lint && npm run typecheck
+npm test
 ```
 
 - `src/content/site.ts` holds the home page wording, product points and questions.
@@ -34,6 +35,12 @@ npm run lint && npm run typecheck
 Admins upload the jar or zip while adding or editing a product, or at `/admin/products/<id>/updates`, with a version number and what changed. The newest one is the download; the older ones stay available until deleted. Everyone sees the versions on the product's page. The client area offers the files to the accounts that own the product (`src/lib/releases.ts`): a paid order, a free one, or a licence given by hand, unless it was refunded, paused or revoked.
 
 Files are kept in the database, in pieces of 0.5 MB that the browser sends and puts together itself, because Cloudflare's free plan gives one request 10 ms of processor time. The most is 500 MB per file (`src/content/files.ts`).
+
+## Tools
+
+`src/content/tools.ts` lists the free tools at `/tools` and holds their words. The first is the Pack Converter (`/tools/pack-converter`), which turns a Nexo pack, or a pack with only models, into one for NacroPacks.
+
+It runs entirely in the visitor's browser, and must stay that way because many packs are paid: no uploads, and no analytics or error reports that hold a file name. `src/lib/converter/worker.ts` runs in a Web Worker and does the work: `archive.ts` opens the zip or RAR within the limits, `project.ts` finds out what it is and writes the new zip, `nexo.ts` knows the configs, and `resources.ts` checks models and textures. `src/components/converter` is the page. `node scripts/vanilla-names.mjs` updates the list of Minecraft's own files and items after a new Minecraft version. The tests are in `tests/converter`.
 
 ## Crypto payments
 

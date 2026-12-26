@@ -9,6 +9,7 @@ import steve from '../../public/pictures/steve.webp';
 
 export const nav: { label: string; href: string }[] = [
   { label: 'Products', href: '/products' },
+  { label: 'Tools', href: '/tools' },
   { label: 'Questions', href: '/#questions' },
   { label: 'How it works', href: '/#how-it-works' },
 ];

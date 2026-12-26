@@ -1,4 +1,4 @@
-// The pictures on the products page, one per pose: crates, claims, shops (plugins), survival, lobby, arena (server setups).
+// The pictures on the products and tools pages, one per pose: crates, claims, shops (plugins), survival, lobby, arena (server setups), converter (tools).
 import * as T from 'three';
 import { add, box, draw, flat, group, painted, scene, shade } from './studio.js';
 
@@ -88,6 +88,32 @@ const scenes = {
     painted(scene, 13, 8, 1, planks(CREAM), 0, 8.4, 13.6); item(group(scene, 0, 8.4, 14.6), ['.XX.', 'XYYX', 'XYYX', '.XX.'], { X: '#c98a24', Y: GOLD }, 1.5, 1);
     for (const [x, y, z] of [[11, 6, 20.5], [18.5, 6, 20.5]]) painted(scene, 6, 6, 6, (f, a, b) => (a === 0 || b === 0 || a === 5 || b === 5 || a === b ? DARK : OAK), x, y, z);
   },
+  converter() {
+    // A belt that runs through the machine: a closed pack goes in, a finished sword comes out
+    painted(scene, 86, 5, 17, (f, x, y) => (f === 'top' ? (x % 6 === 5 ? '#22343a' : '#31474e') : y === 2 && x % 6 === 2 ? GOLD : '#4c676d'), 0, 7.5, 0);
+    for (const x of [-38, 38]) for (const z of [-6, 6]) painted(scene, 4, 5, 4, bricks('#425a5e'), x, 2.5, z);
+    for (const z of [-8.6, 8.6]) box(scene, 86, 2, 1.4, flat(COPPER), 0, 10.4, z);
+    const machine = group(scene, 0, 0, 0);
+    painted(machine, 28, 5, 28, bricks('#425a5e'), 0, 2.5, 0);
+    for (const z of [-11.5, 11.5]) painted(machine, 26, 30, 4, bricks('#5c7577'), 0, 20, z);
+    painted(machine, 26, 10, 27, bricks('#5c7577'), 0, 31, 0);
+    painted(machine, 30, 3, 31, planks(COPPER), 0, 37.5, 0);
+    for (const x of [-13, 13]) for (const z of [-13, 13]) painted(machine, 3, 32, 3, planks(shade(COPPER, 0.86)), x, 20, z);
+    box(machine, 20, 15, 19, flat('#0f2022'), 0, 18, 0);
+    for (const x of [-10.2, 10.2]) box(machine, 0.6, 14, 18, glow('#7ff0dc'), x, 17.5, 0);
+    // Window with the pack being taken apart
+    box(machine, 16, 12, 1, flat('#0f2022'), 0, 22, 13.6); for (const [x, y, w, h] of [[0, 28.6, 18, 1.4], [0, 15.4, 18, 1.4], [-8.6, 22, 1.4, 13], [8.6, 22, 1.4, 13]]) box(machine, w, h, 1.6, flat(CREAM), x, y, 14);
+    for (const [x, y, c] of [[-5, 19, COPPER], [-1.5, 22.5, PATINA], [2, 19.5, CREAM], [5, 24, GOLD], [-4.5, 25, PATINA], [1.5, 25.5, COPPER]]) box(machine, 2.4, 2.4, 0.8, glow(c), x, y, 14.2);
+    for (const [x, c] of [[-7, '#7be36c'], [-2.5, GOLD], [2, '#ff7d66']]) box(machine, 2.4, 1.4, 2.4, glow(c), x, 39.6, 9);
+    painted(machine, 6, 9, 6, bricks('#425a5e'), 6, 43, -5); painted(machine, 8, 2, 8, planks(COPPER), 6, 48, -5);
+    // The pack
+    const pack = group(scene, -31, 10, 1); pack.rotation.y = 0.18;
+    painted(pack, 14, 12, 14, planks('#c58f55'), 0, 6, 0); painted(pack, 14.4, 12.4, 3, () => CREAM, 0, 6, 0);
+    item(group(pack, 0, 6, 7.4), ['.XX.', 'XYYX', 'XYYX', '.XX.'], { X: '#c98a24', Y: GOLD }, 1.6, 0.8);
+    // The sword
+    const sword = group(scene, 29, 25, 0); sword.rotation.y = -0.1;
+    item(sword, ['...........XXX', '..........XWYX', '.........XWYX.', '........XWYX..', '.......XWYX...', '......XWYX....', '.HH..XWYX.....', '.HHHXWYX......', '..HHHYX.......', '..DHHH........', '.DBDHHH.......', 'GBD..HH.......', 'GGD...........', 'GGG...........'], { X: '#28969c', W: '#c9fff6', Y: '#55e4d5', H: '#176a72', D: '#4a2f1c', B: '#8f5f38', G: '#1d7f86' }, 1.75, 1.9);
+  },
   survival() {
     painted(scene, 54, 8, 54, soil, 0, 4, 0);
     painted(scene, 16, 0.6, 14, (f, x, y) => spots(x, y, ['#49b3d6', '#5bc4e4', '#3fa3c8']), 17, 8, 18);
@@ -156,7 +182,7 @@ if (close) {
   draw({ width: 1600, height: 900, camera });
 } else {
   // The whole scene fills the frame: [width of the view, height of its middle].
-  const [view, middle] = { crates: [72, 17], claims: [76, 18], shops: [82, 18], survival: [86, 16], lobby: [88, 14], arena: [88, 17] }[pose];
+  const [view, middle] = { crates: [72, 17], claims: [76, 18], shops: [82, 18], survival: [86, 16], lobby: [88, 14], arena: [88, 17], converter: [94, 24] }[pose];
   const camera = lens(view * 0.9, 1 / 0.9);
   camera.position.set(distance * 0.6, middle + distance * 0.46, distance * 0.655); camera.lookAt(0, middle, 0);
   draw({ width: 1200, height: 1080, camera });
