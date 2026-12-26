@@ -6,11 +6,12 @@ import { checkLicence, type CheckRequest } from '@/lib/licence-check';
 
 const asRequest = (body: unknown): CheckRequest | null => {
   if (!body || typeof body !== 'object') return null;
-  const { key, port, nonce, v } = body as Record<string, unknown>;
+  const { key, port, nonce, v, product } = body as Record<string, unknown>;
   if (typeof key !== 'string' || typeof nonce !== 'string') return null;
   const asPort = typeof port === 'number' ? port : Number.parseInt(String(port), 10);
   if (!Number.isInteger(asPort)) return null;
-  return { key, port: asPort, nonce, version: typeof v === 'string' ? v : undefined };
+  const cleanProduct = typeof product === 'string' && product.trim() ? product.trim().toLowerCase() : undefined;
+  return { key, port: asPort, nonce, version: typeof v === 'string' ? v : undefined, product: cleanProduct };
 };
 
 export async function POST(request: Request) {

@@ -7,8 +7,10 @@ import { Navbar } from '@/components/Navbar';
 import { SmoothScroll } from '@/components/SmoothScroll';
 
 export const metadata: Metadata = {
-  title: { default: 'NacroStudios | Minecraft server setups, plugins and menus', template: '%s | NacroStudios' },
-  description: 'Minecraft server setups, plugins, menus and optimizations from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
+  // Link previews need full addresses. The picture they show is opengraph-image.jpg in this folder.
+  metadataBase: new URL('https://nacrostudios.com'),
+  title: { default: 'NacroStudios | Minecraft setups, plugins and more', template: '%s | NacroStudios' },
+  description: 'Minecraft setups, plugins and more from NacroStudios. Manage your purchases, licences and server addresses in one client area.',
 };
 
 export const viewport: Viewport = { themeColor: '#0d1b1d' };
