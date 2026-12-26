@@ -21,7 +21,7 @@ export function guessMaterial(text: string) {
 export const isTool = (material: string) => /_(SWORD|PICKAXE|AXE|SHOVEL|HOE)$/.test(material);
 export const isArmor = (material: string) => /_(HELMET|CHESTPLATE|LEGGINGS|BOOTS)$/.test(material);
 /** Things that belong on a player's back. */
-export const wornOnBack = (text: string) => words(text).some((word) => /^(wings?|backpacks?|capes?)$/.test(word));
+export const wornOnBack = (text: string) => words(text).some((word) => /^(wings?|backpacks?|capes?|quivers?)$/.test(word));
 
 export type IdProblem = 'invalid' | 'twice';
 /** What is wrong with the IDs of the items that are kept, by row key. */

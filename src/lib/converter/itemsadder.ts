@@ -94,6 +94,11 @@ export function readItemsAdder(files: ConfigFile[], resources: Resources, findin
       material = slot && slots[slot] ? `LEATHER_${slots[slot]}` : 'PAPER';
       if (armorName) findings.add('check', 'These name no base item, so we chose one. It decides the armor points', `${name}: ${material}`);
     }
+    // `helmet` alone is short for one that ItemsAdder chooses.
+    if (/^(HELMET|CHESTPLATE|LEGGINGS|BOOTS)$/.test(material)) {
+      material = `LEATHER_${material}`;
+      findings.add('check', 'These name no base item, so we chose one. It decides the armor points', `${name}: ${material}`);
+    }
     out.material = material;
     const lore = texts(take(data, 'lore'));
     if (lore.length) out.lore = lore.map((line) => miniMessage(words.get(line) ?? line));
@@ -243,11 +248,16 @@ function readBlock(block: Data, id: string, findings: Findings): Data | undefine
 /** How high the middle of an armor stand's head is above the floor, in blocks: its neck, and then half a head. */
 const standHead = 1.4385 + headMiddle / 16;
 
-/** The turn of a `head` position as the four numbers that furniture uses. */
-function quaternion(angles: Vec) {
+/**
+ * The turn of a `head` position as the four numbers that furniture uses. ItemsAdder's armor stand looks away from the
+ * player who places it and NacroPacks' furniture looks at them, so half a turn is added.
+ */
+function quaternion(angles: Vec, turned: boolean) {
   const [a, b, c] = angles.map((angle) => angle * Math.PI / 360);
   const [sx, sy, sz, cx, cy, cz] = [Math.sin(a), Math.sin(b), Math.sin(c), Math.cos(a), Math.cos(b), Math.cos(c)];
-  return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz].map(round).join(',');
+  const [x, y, z, w] = [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
+  const all = (turned ? [z, w, -x, -y] : [x, y, z, w]).map(round);
+  return all.slice(0, 3).some(Boolean) ? all.join(',') : undefined;
 }
 const three = (value: unknown) => {
   const list = isData(value) ? [value.x, value.y, value.z] : undefined;
@@ -261,18 +271,19 @@ function readFurniture(settings: Data, sit: Data | undefined, id: string, findin
     display_transform: takeText(settings, 'display_transformation.transform'),
     translation: three(take(settings, 'display_transformation.translation')), scale: three(take(settings, 'display_transformation.scale')),
   });
+  const turned = take(settings, 'opposite_direction') !== true;
   // ItemsAdder uses an armor stand when nothing is chosen.
   if (entity === 'armor_stand' || legacy === 'armor_stand' || !entity && !legacy && !properties) {
     // It was drawn on the head of an armor stand. NacroPacks shows the model itself in the middle of the block, so the
     // place it had there is worked out once.
     const head: Display | undefined = onHead ?? (entity || legacy ? { rotation: [0, 0, 0], translation: [0, 0, 0], scale: [1, 1, 1] } : undefined);
     if (head?.scale.every((size) => size !== 0)) {
-      const translation = head.translation.map((value, i) => round(value / 16 * headScale + (i === 1 ? standHead - 0.5 : 0)));
+      const translation = head.translation.map((value, i) => round(value / 16 * headScale * (turned && i !== 1 ? -1 : 1) + (i === 1 ? standHead - 0.5 : 0)));
       const scale = head.scale.map((value) => round(value * headScale));
       properties = some({
         translation: translation.some((value) => Math.abs(value) > 0.01) ? translation.join(',') : undefined,
         scale: scale.some((value) => Math.abs(value - 1) > 0.005) ? scale.join(',') : undefined,
-        left_rotation: head.rotation.some(Boolean) ? quaternion(head.rotation) : undefined,
+        left_rotation: quaternion(head.rotation, turned),
       });
     }
   } else if (legacy === 'item_frame') properties = { display_transform: 'FIXED', scale: '0.5,0.5,0.5', translation: '0,0,0', right_rotation: '0.707,0,0,-0.707' };

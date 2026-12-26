@@ -32,7 +32,7 @@ export type Finding = { level: Level; text: string; where: string[] };
 export type Summary = { items: number; glyphs: number; recipes: number; models: number; textures: number };
 export type Report = { converted: Summary; findings: Finding[] };
 
-export type PackType = 'nexo' | 'oraxen' | 'itemsadder' | 'models';
+export type PackType = 'nexo' | 'oraxen' | 'craftengine' | 'itemsadder' | 'models';
 export type Analysis = { type: PackType; name: string; rows: Row[]; report: Report; materials: string[] };
 
 export type Problem = 'notArchive' | 'encrypted' | 'corrupted' | 'tooMany' | 'tooBig' | 'unsupported' | 'empty' | 'sevenZip';

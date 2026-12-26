@@ -24,10 +24,11 @@ export const supported = [
   { title: 'Nexo packs', text: 'Items, furniture, blocks, glyphs and recipes move over with their settings.' },
   { title: 'Oraxen packs', text: 'Items, armor, hats, furniture, blocks, emojis and recipes are rewritten for NacroPacks. The report lists what still needs a look.' },
   { title: 'ItemsAdder packs', text: 'Items, armor, hats, furniture, blocks, font images and recipes are rewritten for NacroPacks. The report lists every setting that has no match.' },
+  { title: 'CraftEngine packs', text: 'Items, armor, hats, furniture, simple blocks, images and recipes are rewritten for NacroPacks, with their templates filled in.' },
   { title: 'Packs with only models', text: 'Every model becomes an item. You choose which ones are tools, furniture or worn on the back.' },
 ];
 
-export const packTypes: Record<PackType, string> = { nexo: 'Nexo pack', oraxen: 'Oraxen pack', itemsadder: 'ItemsAdder pack', models: 'Pack with only models' };
+export const packTypes: Record<PackType, string> = { nexo: 'Nexo pack', oraxen: 'Oraxen pack', craftengine: 'CraftEngine pack', itemsadder: 'ItemsAdder pack', models: 'Pack with only models' };
 export const kinds: Record<Kind, string> = { item: 'Item', tool: 'Tool', back: 'Worn on back', elytra: 'Elytra', furniture: 'Furniture', block: 'Block', armor: 'Armor', template: 'Template' };
 
 export const problems: Record<Problem, string> = {
@@ -37,7 +38,7 @@ export const problems: Record<Problem, string> = {
   corrupted: 'This file is damaged and can’t be read. Download the pack again and try once more.',
   tooMany: 'This pack has more than 25,000 files, which is too many to convert here.',
   tooBig: 'This pack is larger than 600 MB when unpacked, which is too big to convert here.',
-  unsupported: 'We couldn’t find any items in this file. It needs Nexo, Oraxen or ItemsAdder item configs, or an assets folder with models or textures.',
+  unsupported: 'We couldn’t find any items in this file. It needs Nexo, Oraxen, ItemsAdder or CraftEngine item configs, or an assets folder with models or textures.',
   empty: 'This file is empty.',
 };
 export const crashed = 'Something went wrong while reading this pack. It may be too big for this device, or have something in it we didn’t expect.';
