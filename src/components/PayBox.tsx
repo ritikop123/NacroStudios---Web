@@ -59,8 +59,8 @@ function TimeLeft({ until }: { until: number }) {
 export function PayBox({ coin: id, address, units, until }: { coin: string; address: string; units: string; until: number }) {
   const coin = coinOf(id)!;
   const amount = amountOf(units, coin);
-  // Bitcoin's and Litecoin's wallets fill in the amount from the code too. For the others many only understand the address.
-  const code = id === 'btc' ? `bitcoin:${address}?amount=${amount}` : id === 'ltc' ? `litecoin:${address}?amount=${amount}` : address;
+  // Litecoin wallets fill in the amount from the code too. For the others many only understand the address.
+  const code = id === 'ltc' ? `litecoin:${address}?amount=${amount}` : address;
   return (
     <div className="pay">
       <div className="pay-lines">
@@ -78,7 +78,7 @@ export function PayBox({ coin: id, address, units, until }: { coin: string; addr
       <div className="qr" role="img" aria-label={`QR code of the ${coin.name} address`} dangerouslySetInnerHTML={{ __html: renderSVG(code, { border: 2 }) }} />
       <ul>
         <li>This exact amount has to arrive. If your exchange takes its fee from the amount, add the fee on top.</li>
-        <li>{coin.care}</li>
+        <li data-care={id === 'ltc' || undefined}>{coin.care}</li>
       </ul>
     </div>
   );
@@ -90,20 +90,20 @@ export function SayPaid({ order, claimed }: { order: string; claimed: string | n
   const [busy, start] = useTransition();
   return (
     <details className="change">
-      <summary>I paid, but nothing happens</summary>
+      <summary>I paid, check my transaction ID</summary>
       <form onSubmit={(event) => {
         event.preventDefault();
         const text = String(new FormData(event.currentTarget).get('txid') ?? '');
         start(async () => setProblem((await sayPaid(order, text).catch(() => ({ problem: 'failed' as const }))).problem));
       }}>
-        <p>Give it the time your coin needs first. Did you send a different amount, or is it taking much longer? Paste the transaction ID from your wallet or exchange and we’ll check it ourselves.</p>
+        <p>Your payment is normally found without this. Paste the ID from your wallet or exchange if it takes longer than usual, or if a slightly different amount arrived.</p>
         <div className="field">
           <label htmlFor="txid">Transaction ID</label>
           <input id="txid" name="txid" type="text" autoComplete="off" spellCheck={false} defaultValue={claimed ?? ''} aria-invalid={Boolean(problem)} aria-describedby="txid-note" />
           <p className="field-error" id="txid-note" role="alert">{problem && payProblems[problem]}</p>
         </div>
-        <button className="button quiet" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
-        {claimed && !problem && <p className="change-done" role="status">We have it. We’ll check this transaction and update your order.</p>}
+        <button className="button quiet" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Check it'}</button>
+        {claimed && !problem && <p className="change-done" role="status">We’re looking for this transaction. If we can’t match it to your order by itself, we’ll check it ourselves.</p>}
       </form>
     </details>
   );

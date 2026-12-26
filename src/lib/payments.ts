@@ -13,6 +13,10 @@ import type { User } from './session';
 const GRACE = '15 minutes';
 /** How long we keep looking after the time ran out. A coin that is always a dollar is accepted all that time. */
 const WATCH = '24 hours';
+/** How far off the amount may be when the customer gives us the transaction ID. */
+const CLOSE = [0.9, 1.1];
+/** A transaction ID in SQL, to compare it with another: some are written with 0x and some without. */
+const plain = (column: string) => `regexp_replace(lower(${column}), '^0x', '')`;
 /** Between two looks at the same coin, however many customers are waiting. */
 const PAUSE = '20 seconds';
 
@@ -157,8 +161,8 @@ export async function checkPayments(): Promise<void> {
 
 async function look(coin: Coin, { addresses, since }: Work, lastBlock: number): Promise<void> {
   const { transfers, block } = await scan(coin.id, { addresses, since, block: lastBlock });
-  // Bitcoin's and Litecoin's miners set the clock, which can be off by up to two hours. Elsewhere only ours can be a little off.
-  const from = since.getTime() - (coin.id === 'btc' || coin.id === 'ltc' ? 120 : 2) * 60_000;
+  // Litecoin's miners set the clock, which can be off by up to two hours. Elsewhere only ours can be a little off.
+  const from = since.getTime() - (coin.id === 'ltc' ? 120 : 2) * 60_000;
   // What came in before anyone was asked to pay is not ours to judge.
   const fresh = transfers.filter(({ sentAt }) => sentAt.getTime() >= from);
   await transaction(async (run) => {
@@ -172,6 +176,17 @@ async function look(coin: Coin, { addresses, since }: Work, lastBlock: number): 
     await run(
       `update crypto_transfers t set payment_id = p.id from crypto_payments p
        where t.coin = $1 and t.state = 'new' and t.payment_id is null and p.open and p.coin = t.coin and p.address = t.address and p.units = t.units and t.sent_at >= p.created_at - interval '2 minutes'`, [coin.id]);
+    // Then money whose customer gave us the transaction. It may be a little off, such as by an exchange's fee. Anything further
+    // off is for an admin: the addresses are public, so someone could name money that is not theirs.
+    await run(
+      `update crypto_transfers t set payment_id = p.id, state = 'new' from (
+         select distinct on (t.id) t.id as transfer, p.id from crypto_transfers t
+         join crypto_payments p on p.coin = t.coin and p.address = t.address and t.sent_at >= p.created_at - interval '2 minutes'
+           and t.units between p.units * $2::numeric and p.units * $3::numeric
+         join orders o on o.id = p.order_id and o.status = 'pending'
+         join crypto_payments c on c.order_id = p.order_id and ${plain('c.claimed')} = ${plain('t.txid')}
+         where t.coin = $1 and t.payment_id is null and t.state in ('new', 'look') order by t.id, p.id
+       ) p where p.transfer = t.id`, [coin.id, ...CLOSE]);
     await run('update crypto_checks set finished_at = now(), problem = null, block = greatest(block, $2) where coin = $1', [coin.id, block]);
   });
 }
@@ -191,7 +206,7 @@ async function settleAll(): Promise<void> {
 async function settle(run: Query, id: string): Promise<void> {
   const [transfer] = await run<{ coin: string; ref: string; order: string | null; status: string | null; inTime: boolean; same: boolean }>(
     `select t.coin, t.ref, o.id::text as order, o.status, t.sent_at <= p.expires_at + $2::interval as "inTime",
-       o.payment_provider = 'by hand' and o.payment_reference = lower(t.txid) as same
+       o.payment_provider = 'by hand' and ${plain('o.payment_reference')} = ${plain('t.txid')} as same
      from crypto_transfers t left join crypto_payments p on p.id = t.payment_id left join orders o on o.id = p.order_id
      where t.id = $1 and t.state = 'new' for update of t`, [id, GRACE]);
   if (!transfer) return; // someone else just did
@@ -242,9 +257,11 @@ export async function billOf(userId: string, orderId: string): Promise<Bill | un
 }
 
 /** The transaction ID out of what someone pasted, which can be a link. */
-export const txidIn = (text: string) => text.match(/(?:0x)?[0-9a-f]{64}(?![0-9a-f])/i)?.[0].toLowerCase();
+export const txidIn = (text: string) =>
+  // Solana's are longer, and there capitals matter.
+  text.match(/[1-9A-HJ-NP-Za-km-z]{86,88}/)?.[0] ?? text.match(/(?:0x)?[0-9a-f]{64}(?![0-9a-f])/i)?.[0].toLowerCase();
 
-/** Keeps the transaction a customer says they sent, for an admin to look at. */
+/** Keeps the transaction a customer says they sent. The next look at that coin uses it, and an admin sees it if that doesn't settle the order. */
 export async function claim(userId: string, orderId: string, text: string): Promise<{ problem?: PayProblem }> {
   const txid = txidIn(text);
   if (!txid) return { problem: 'txid' };
@@ -264,7 +281,7 @@ export type LookRow = {
 };
 export const lookList = () => query<LookRow>(
   `select t.id::text, t.coin, t.units::text, t.txid, t.sent_at as at, o.id::text as order, o.status, u.username,
-     (select c.order_id::text from crypto_payments c where lower(c.claimed) = lower(t.txid) order by c.id desc limit 1) as "claimedBy"
+     (select c.order_id::text from crypto_payments c where ${plain('c.claimed')} = ${plain('t.txid')} order by c.id desc limit 1) as "claimedBy"
    from crypto_transfers t left join crypto_payments p on p.id = t.payment_id left join orders o on o.id = p.order_id left join users u on u.id = o.user_id
    where t.state = 'look' order by t.id desc limit 100`);
 
@@ -312,10 +329,10 @@ export const paidByHand = (admin: User, orderId: string, text: string): Promise<
   const txid = txidIn(text);
   if (!txid) return { problem: 'Paste the transaction ID, or its link from the block explorer.' };
   const [used] = await run<{ id: string }>(
-    `select id::text from orders where status in ('paid', 'refunded') and lower(split_part(payment_reference, ':', 1)) = $1 and id <> $2 limit 1`, [txid, orderId]);
+    `select id::text from orders where status in ('paid', 'refunded') and ${plain(`split_part(payment_reference, ':', 1)`)} = ${plain('$1')} and id <> $2 limit 1`, [txid, orderId]);
   if (used) return { problem: `This transaction already paid for order #${used.id}.` };
   if (!(await markPaid(run, orderId, 'by hand', txid))) return { problem: 'This order is already paid or refunded. Reload the page.' };
-  await run(`update crypto_transfers set state = 'used' where lower(txid) = $1 and state in ('new', 'look')
+  await run(`update crypto_transfers set state = 'used' where ${plain('txid')} = ${plain('$1')} and state in ('new', 'look')
     and (payment_id is null or payment_id in (select id from crypto_payments where order_id = $2))`, [txid, orderId]);
   await note(run, admin, 'admin.order.paid', orderId);
   return {};

@@ -2,7 +2,7 @@
 // Only public receiving addresses belong here, never a private key or recovery phrase. They are kept in the code
 // and not in the dashboard, so that nobody who gets into an admin account can send the shop's money elsewhere.
 
-export type CoinId = 'usdt-trc20' | 'usdt-bep20' | 'ltc' | 'btc' | 'eth';
+export type CoinId = 'usdt-trc20' | 'usdt-bep20' | 'ltc' | 'sol';
 export type Coin = {
   id: CoinId; name: string; symbol: string; network: string; address: string;
   /** The smallest unit has this many decimals, and customers see this many. */ decimals: number; shown: number;
@@ -14,24 +14,20 @@ export type Coin = {
 
 export const allCoins: Coin[] = [
   {
-    id: 'usdt-trc20', name: 'USDT (TRC20)', symbol: 'USDT', network: 'Tron (TRC20)', address: '', decimals: 6, shown: 4, stable: true,
+    id: 'usdt-trc20', name: 'USDT (TRC20)', symbol: 'USDT', network: 'Tron (TRC20)', address: 'TQHBa2EYvGm4ypi9PyuMKoB2fDQSp1zYDr', decimals: 6, shown: 4, stable: true,
     wait: 'about 2 minutes', care: 'Send USDT on the Tron network only. USDT sent on another network will not arrive.', explorer: 'https://tronscan.org/#/transaction/',
   },
   {
-    id: 'usdt-bep20', name: 'USDT (BEP20)', symbol: 'USDT', network: 'BNB Smart Chain (BEP20)', address: '', decimals: 18, shown: 4, stable: true,
+    id: 'usdt-bep20', name: 'USDT (BEP20)', symbol: 'USDT', network: 'BNB Smart Chain (BEP20)', address: '0x0cedbfaff726b793423c666e83ba90adad7cbaf6', decimals: 18, shown: 4, stable: true,
     wait: 'about 1 minute', care: 'Send USDT on BNB Smart Chain only. USDT sent on another network will not arrive.', explorer: 'https://bscscan.com/tx/',
   },
   {
-    id: 'ltc', name: 'Litecoin', symbol: 'LTC', network: 'Litecoin', address: '', decimals: 8, shown: 6, stable: false,
-    wait: 'about 10 minutes', care: 'Send LTC on the Litecoin network only.', explorer: 'https://litecoinspace.org/tx/',
+    id: 'ltc', name: 'Litecoin', symbol: 'LTC', network: 'Litecoin', address: 'LWh8aKDtEd7PpkZbENYX8qZXsxCoWEKYiw', decimals: 8, shown: 6, stable: false,
+    wait: 'about 10 minutes', care: 'Don’t send with MWEB, Litecoin’s private transfer. Turn it off in your wallet first, or your coins may be lost.', explorer: 'https://litecoinspace.org/tx/',
   },
   {
-    id: 'btc', name: 'Bitcoin', symbol: 'BTC', network: 'Bitcoin', address: '', decimals: 8, shown: 8, stable: false,
-    wait: '10 to 60 minutes', care: 'Send BTC on the Bitcoin network only, not Lightning.', explorer: 'https://mempool.space/tx/',
-  },
-  {
-    id: 'eth', name: 'Ethereum', symbol: 'ETH', network: 'Ethereum (ERC20)', address: '', decimals: 18, shown: 7, stable: false,
-    wait: 'about 5 minutes', care: 'Send ETH on the Ethereum network only, not Base, Arbitrum or another one.', explorer: 'https://etherscan.io/tx/',
+    id: 'sol', name: 'Solana', symbol: 'SOL', network: 'Solana', address: '9GY85d1PVupHRRGQhLAK34UbZD6WYraEQmZkCCDsRpPV', decimals: 9, shown: 6, stable: false,
+    wait: 'about 1 minute', care: 'Send SOL itself on the Solana network, not USDT, USDC or another token.', explorer: 'https://solscan.io/tx/',
   },
 ];
 
