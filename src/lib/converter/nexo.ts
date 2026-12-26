@@ -1,4 +1,5 @@
 // Nexo configs: what they hold, and how they become NacroPacks configs. The two are nearly the same.
+import { isCraftEngine } from './craftengine-config';
 import type { Findings } from './types';
 import { type Data, isData } from './yaml';
 
@@ -12,11 +13,13 @@ export function hasKey(value: unknown, name: string): boolean {
   return isData(value) && Object.entries(value).some(([key, each]) => key === name || hasKey(each, name));
 }
 
-export type Format = 'nexo' | 'oraxen' | 'itemsadder';
-export function formatOf({ path, entries }: ConfigFile): Format | undefined {
+export type Format = 'nexo' | 'oraxen' | 'craftengine' | 'itemsadder';
+export function formatOf(file: ConfigFile): Format | undefined {
+  const { path, entries } = file;
   const value = Object.fromEntries(entries);
   if (hasKey(value, 'nexo_item')) return 'nexo';
   if (isData(value.info) && typeof value.info.namespace === 'string') return 'itemsadder';
+  if (isCraftEngine(file)) return 'craftengine';
   if (hasKey(value, 'oraxen_item')) return 'oraxen';
   const items = entries.map(([, item]) => item).filter(isData).filter((item) => isData(item.Pack) || isData(item.Mechanics));
   if (!items.length) return undefined;
@@ -73,6 +76,7 @@ const options: Record<string, Set<string>> = {
   'Mechanics.furniture': set('beds blast_resistance block_sounds blocklocker clickActions connectable display_name door drop evolution farmland_required furniture_dye hardness hitbox interactions item item_model jukebox light lights limited_placing modelengine_id placements preview_placement properties restricted_rotation rotatable seats states storage text_entities barriers type waterloggable'),
   'Mechanics.custom_block': set('type custom_variation model blast_resistance blast_resistant beacon_base_block block_sounds blocklocker breakable can_ignite clickActions directional drop hardness immovable instrument is_falling is_tall light limited_placing log_strip placeable_on_water random_place require_supporting sapling stackable storage tool_types'),
 };
+export const componentNames = options.Components;
 const at = (item: Data, path: string) => path.split('.').filter(Boolean).reduce<unknown>((value, key) => isData(value) ? value[key] : undefined, item);
 
 /** Options we have not seen in NacroPacks. They are kept, and the visitor is asked to look at them. */

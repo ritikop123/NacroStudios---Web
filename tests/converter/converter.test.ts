@@ -123,6 +123,113 @@ ore:
   });
 });
 
+describe('a CraftEngine pack', () => {
+  const files: Files = {
+    'resources/gems/pack.yml': 'author: me\nnamespace: gems\n',
+    'resources/gems/configuration/items.yml': `
+templates#models:
+  gems:bow:
+    type: minecraft:condition
+    property: minecraft:using_item
+    on-false: { type: minecraft:model, path: '\${bow}' }
+    on-true:
+      type: minecraft:range_dispatch
+      property: minecraft:use_duration
+      entries: [ { threshold: 0.9, model: '\${bow}_2' }, { threshold: 0.65, model: { type: minecraft:model, path: '\${bow}_1' } } ]
+      fallback: { type: minecraft:model, path: '\${bow}_0' }
+  gems:base: { material: '\${kind:-paper}', data: { lore: [ <gray>Shiny ] } }
+  gems:loop: { a: { template: gems:loop }, b: { template: gems:loop } }
+items#one:
+  gems:ruby_chestplate:
+    material: NETHERITE_CHESTPLATE
+    data: { item-name: <!i><red>Chestplate }
+    settings: { equipment: { asset-id: gems:ruby, slot: chest } }
+    texture: gems:ruby
+  gems:bow:
+    template: gems:base
+    arguments: { kind: bow }
+    data: { item_name: '<!i><lang:item.bow>', components: { minecraft:max_damage: 300 }, attribute_modifiers: [ { type: attack_damage, amount: 4, slot: mainhand, operation: add_value } ] }
+    model: { template: gems:bow, arguments: { bow: gems:item/bow } }
+  gems:hat: { data: { equippable: { slot: head } }, model: gems:item/bow, events: [ { on: right_click } ] }
+  gems:wing: { model: gems:item/bow }
+  $$>=1.21.4:
+    gems:gem: { model: { path: gems:item/gem, generation: { parent: item/generated, textures: { layer0: gems:ruby }, display: { head: { scale: '2,2,2' } } } } }
+  $$<1.21.4:
+    gems:old: { model: gems:item/bow }
+  gems:loop: { template: gems:loop }
+items#two:
+  gems:chair:
+    model: gems:item/bow
+    behavior:
+      type: furniture_item
+      rules: { ground: { rotation: four } }
+      furniture:
+        settings: { item: gems:chair, sounds: { break: minecraft:block.wood.break } }
+        variants:
+          ground:
+            elements: [ { item: gems:chair_model, display_transform: none, position: '0.5,0,0', translation: '0,0.5,0' } ]
+            hitboxes: [ { type: interaction, position: '0,0,0', width: 0.7, height: 1.2, seats: [ '0,0,-0.1 0' ] }, { type: shulker, direction: east, peek: 100 } ]
+        loot: { template: default:loot_table/furniture, arguments: { item: gems:chair } }
+  gems:chair_model: { model: gems:item/bow }
+  gems:ore: { model: gems:block/ore, behavior: { type: block_item, block: gems:ore } }
+blocks:
+  gems:ore:
+    settings: { template: default:settings/ore, overrides: { luminance: 7 } }
+    state: { auto-state: solid, texture: gems:block/ore }
+    loot: { template: default:loot_table/self }
+equipments:
+  gems:ruby: { type: component, humanoid: gems:ruby_1, humanoid-leggings: gems:ruby_2 }
+images:
+  gems:star: { file: gems:ruby.png, height: 9, ascent: 7 }
+emoji:
+  gems:star: { image: gems:star, keywords: [ ':star:' ] }
+recipes:
+  gems:chair: { type: shaped, pattern: [ A A, AAA ], ingredients: { A: gems:gem }, result: { id: gems:chair, count: 2 } }
+  gems:gem: { type: smelting, time: 100, ingredient: gems:ore, result: { id: gems:gem } }
+lang: { en_us: { item.bow: Ruby Bow } }
+categories: { gems:all: { icon: gems:gem } }
+`,
+    ...Object.fromEntries(['bow', 'bow_0', 'bow_1', 'bow_2'].map((name) => [`resources/gems/resourcepack/assets/gems/models/item/${name}.json`, model('gems:ruby')])),
+    ...Object.fromEntries(['ruby', 'block/ore', 'entity/equipment/humanoid/ruby_1', 'entity/equipment/humanoid_leggings/ruby_2'].map((name) => [`resources/gems/resourcepack/assets/gems/textures/${name}.png`, png])),
+  };
+  const convert = async () => { const project = await open(files, 'resources.zip'); return { project, out: build(project) }; };
+
+  it('fills in templates and rewrites the items', async () => {
+    const { project, out } = await convert();
+    expect([project.type, project.name]).toEqual(['craftengine', 'gems']);
+    const items = out.yaml('items/gems.yml');
+    expect(Object.keys(items)).toEqual(['ruby_chestplate', 'bow', 'hat', 'wing', 'gem', 'chair', 'chair_model', 'ore']);
+    expect(items.ruby_chestplate).toEqual({
+      itemname: '<red>Chestplate', material: 'NETHERITE_CHESTPLATE', Pack: { parent_model: 'item/generated', texture: 'gems:ruby' },
+      CustomArmor: { id: 'ruby', layer1: 'gems:entity/equipment/humanoid/ruby_1', layer2: 'gems:entity/equipment/humanoid_leggings/ruby_2' },
+    });
+    expect(items.bow).toEqual({
+      itemname: 'Ruby Bow', material: 'BOW', lore: ['<gray>Shiny'], Pack: { model: 'gems:item/bow', pulling_models: ['gems:item/bow_0', 'gems:item/bow_1', 'gems:item/bow_2'] },
+      AttributeModifiers: [{ attribute: 'ATTACK_DAMAGE', amount: 4, operation: 'ADD_NUMBER', slot: 'MAINHAND' }], Components: { max_damage: 300 },
+    });
+    expect(items.hat.Components).toEqual({ equippable: { slot: 'HEAD' } });
+    expect(items.wing.Pack).toEqual({ model: 'gems:worn/wing' });
+    expect(JSON.parse(out.text('pack/external_packs/gems/assets/gems/models/item/gem.json')).display).toEqual({ head: { scale: [2, 2, 2] } });
+    expect(found(out.report, 'missing')).toEqual([]);
+    expect(found(out.report, 'error')[0].where).toEqual(['gems:loop: its templates never end']);
+    expect(out.report.findings.flatMap(({ where }) => where)).toContain('hat: events');
+  });
+  it('rewrites furniture, blocks, recipes and images', async () => {
+    const { out } = await convert();
+    const items = out.yaml('items/gems.yml');
+    expect(items.chair.Mechanics.furniture).toEqual({
+      item: 'chair_model', properties: { translation: '-0.5,0,0' }, hitbox: { barriers: ['0,0,0', '-1,0,0'], interactions: ['0,0,0 0.7,1.2'] },
+      limited_placing: { floor: true, wall: false, roof: false }, restricted_rotation: 'VERY_STRICT', seats: ['0,0,0.1'], block_sounds: { break: { sound: 'minecraft:block.wood.break' } },
+      drop: { silktouch: false, loots: [{ nacro_item: 'chair' }] },
+    });
+    expect(items.ore).toMatchObject({ Pack: { model: 'gems:block/ore' }, Mechanics: { custom_block: { type: 'NOTEBLOCK', hardness: 3, light: 7, drop: { best_tool: 'PICKAXE', loots: [{ nacro_item: 'ore' }] } } } });
+    expect(JSON.parse(out.text('pack/external_packs/gems/assets/gems/models/block/ore.json'))).toEqual({ parent: 'minecraft:block/cube_all', textures: { all: 'gems:block/ore' } });
+    expect(out.yaml('recipes/shaped/gems.yml').chair).toEqual({ result: { nacro_item: 'chair', amount: 2 }, shape: ['A_A', 'AAA'], ingredients: { A: { nacro_item: 'gem' } } });
+    expect(out.yaml('recipes/furnace/gems.yml').gem).toEqual({ result: { nacro_item: 'gem' }, input: { nacro_item: 'ore' }, cookingTime: 100, experience: 0 });
+    expect(out.yaml('glyphs/gems.yml').star).toEqual({ texture: 'gems:ruby', height: 9, ascent: 7, placeholders: [':star:'], is_emoji: true });
+  });
+});
+
 describe('an ItemsAdder pack', () => {
   const head = { rotation: [0, 180, 0], translation: [0, -30.44, 0], scale: [1.6, 1.6, 1.6] };
   const files: Files = {
@@ -204,9 +311,9 @@ categories: { all: { icon: 'gems:ore' } }
   });
   it('puts furniture and blocks where they were', async () => {
     const items = (await convert()).out.yaml('items/gems.yml');
-    // On the armor stand this model was exactly one block big and turned around.
+    // On the armor stand this model was exactly one block big, and looked at the player.
     expect(items.chest.Mechanics.furniture).toEqual({
-      properties: { left_rotation: '0,1,0,0' }, hitbox: { barriers: ['0,0,0', '1,0,0'] }, limited_placing: { floor: true, wall: true, roof: false },
+      hitbox: { barriers: ['0,0,0', '1,0,0'] }, limited_placing: { floor: true, wall: true, roof: false },
       lights: { lights: ['0,1,0 9'] }, seats: ['0,0.3,0'], drop: { silktouch: false, loots: [{ nacro_item: 'chest' }] },
     });
     expect(items.ore).toMatchObject({
@@ -254,9 +361,16 @@ describe('things to wear', () => {
     expect([scale(), scale(2)]).toEqual([1, 2]);
   });
   it('keeps the place that the maker chose on the back', async () => {
-    const head = { rotation: [0, 180, 0], translation: [0, -20, 10], scale: [2, 2, 2] };
+    const head = { rotation: [0, 180, 0], translation: [0, -20, -8], scale: [2, 2, 2] };
     const out = build(await open(assets('backpack', { display: { head } }), 'Bags.zip'));
     expect(JSON.parse(out.text('pack/external_packs/Bags/assets/bags/models/worn/backpack.json')).display.head).toEqual(head);
+  });
+  it('moves wings up to the back when their maker hung them below the player', async () => {
+    const head = { rotation: [0, 180, 0], translation: [0.25, -57.75, -0.75], scale: [2, 2, 2] };
+    const out = build(await open(assets('wing', { display: { head } }), 'Love.zip'));
+    // The plate is centred, so only the 4 below the neck and the 4 up to the middle of the head count: -8 / 0.625.
+    expect(JSON.parse(out.text('pack/external_packs/Love/assets/love/models/worn/wing.json')).display.head)
+      .toEqual({ rotation: [0, 180, 0], translation: [0, -12.8, -10], scale: [2, 2, 2] });
   });
   it('makes an elytra when the pack has a texture for it', async () => {
     const project = await open({ ...assets('ice_wings'), 'assets/a/textures/entity/equipment/wings/ice.png': png }, 'Ice.zip');

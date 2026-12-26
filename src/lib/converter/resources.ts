@@ -55,6 +55,14 @@ export class Resources {
     }
   }
 
+  /** Adds a model that the config describes, unless the pack has it as a file. */
+  make(name: string, model: Data) {
+    const path = file(fullName(name, '.json'), 'models', '.json');
+    if (this.files.has(path)) return;
+    const bytes = new TextEncoder().encode(JSON.stringify(model, null, 2)) as Uint8Array<ArrayBuffer>;
+    this.files.set(path, { path, size: bytes.length, read: () => bytes });
+  }
+
   hasTexture(name: string) {
     const vanillaName = own(name);
     return this.files.has(file(name, 'textures', '.png')) || (vanillaName !== undefined && vanilla.textures.has(vanillaName));

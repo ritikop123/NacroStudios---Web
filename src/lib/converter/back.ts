@@ -53,9 +53,6 @@ function facing(points: Vec[], wings: boolean, [tilt, inventory, lean]: Vec): Ve
 /** Where the model has to be. `head` is where its maker put it on the head, and `inventory` how it is turned there. */
 export function onBack(boxes: Box[], id: string, inventory: Vec, size: number, head?: Display): Display {
   const visible = head?.scale.every((size) => size !== 0) ? head : undefined;
-  // Its maker already moved it down to the back.
-  if (visible && visible.translation[1] <= -8) return { ...visible, scale: visible.scale.map((value) => Math.min(4, round(value * size))) as Vec };
-
   const kind = words(id);
   const wings = kind.some((word) => /^wings?$/.test(word));
   const points = boxes.flatMap(corners);
@@ -71,8 +68,18 @@ export function onBack(boxes: Box[], id: string, inventory: Vec, size: number, h
   }
   if (!Number.isFinite(low[0])) [low, high] = [[0, 0, 0], [0, 0, 0]];
 
+  // Its maker moved it down, so the size and the turn were chosen for the back. The place only fits when it ends up at the
+  // body. Often it is made for an armor stand that rides on the player, and then it would hang below the feet here.
+  const chosen = visible !== undefined && visible.translation[1] <= -8;
+  if (chosen) {
+    const middle = (i: number) => (low[i] + high[i]) / 2 + visible.translation[i] * headScale;
+    if (Math.abs(middle(1) + headMiddle + 6) <= 12 && Math.abs(middle(0)) <= 8 && middle(2) > 0 && low[2] + visible.translation[2] * headScale <= 8) {
+      return { ...visible, scale: visible.scale.map((value) => Math.min(4, round(value * size))) as Vec };
+    }
+  }
+
   const [width, height] = wings ? [32, 28] : kind.some((word) => /^capes?$/.test(word)) ? [10, 16] : [10, 12];
-  const sized = Math.min(1, width / (high[0] - low[0] || 1), height / (high[1] - low[1] || 1)) * size;
+  const sized = (chosen ? 1 : Math.min(1, width / (high[0] - low[0] || 1), height / (high[1] - low[1] || 1))) * size;
   const x = -(low[0] + high[0]) / 2 * sized;
   // Wings are held between the shoulders. Other things hang down from them.
   const y = wings ? -4 - (low[1] + high[1]) / 2 * sized : -0.5 - high[1] * sized;

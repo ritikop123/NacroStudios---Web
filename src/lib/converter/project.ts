@@ -1,6 +1,7 @@
 // One opened pack: finds out what it is, lists its items, and writes the zip for NacroPacks.
 import { archiveKind, type Entry, newBudget, openArchive, type Unrar } from './archive';
 import { onBack } from './back';
+import { readCraftEngine } from './craftengine';
 import { cleanId, guessMaterial, idProblems, isArmor, isTool, titled, validMaterial, withKind, wornFindings, wornOnBack, words } from './ids';
 import { itemsAdderAsset, readItemsAdder } from './itemsadder';
 import { type ConfigFile, type Configs, convert, formatOf, sortConfigs, unknownOptions } from './nexo';
@@ -36,7 +37,7 @@ const kindOf = (item: Data): Kind => {
   if (isData(components.equippable) || isArmor(material)) return 'armor';
   return isTool(material) ? 'tool' : 'item';
 };
-/** Oraxen and ItemsAdder have no type for things on the back, so wings and the like get one here, as in a pack with only models. */
+/** The other plugins have no type for things on the back, so wings and the like get one here, as in a pack with only models. */
 function withWorn(row: Row, off?: Set<string>): Row {
   const worn = row.kind === 'item' && (row.elytra ? 'elytra' : wornOnBack(row.id) && 'back');
   return { ...worn ? withKind(row, worn) : row, keep: !off?.has(row.id) };
@@ -45,9 +46,9 @@ function withWorn(row: Row, off?: Set<string>): Row {
 const nameKey = (item: Data) => typeof item.itemname !== 'string' && typeof item.customname === 'string' ? 'customname' : 'itemname';
 const furniture = (id: string) => ({ hitbox: { barriers: ['0,0,0'] }, drop: { silktouch: false, loots: [{ nacro_item: id }] } });
 
-const plugins: Record<PackType, string> = { nexo: 'Nexo', oraxen: 'Oraxen', itemsadder: 'ItemsAdder', models: '' };
+const plugins: Record<PackType, string> = { nexo: 'Nexo', oraxen: 'Oraxen', craftengine: 'CraftEngine', itemsadder: 'ItemsAdder', models: '' };
 /** Folders and files whose name says nothing about the pack. */
-const common = /^(nexo|oraxen|nacropacks|itemsadder|configs|pack|packs|resource ?_?packs?|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i;
+const common = /^(nexo|oraxen|nacropacks|itemsadder|craftengine|configs|pack|packs|resource ?_?packs?|resources|configuration|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i;
 
 /** What a row was made from. */
 type Source = { row: Row; item?: Data; model?: string; texture?: string };
@@ -96,7 +97,7 @@ export class Project {
       }
       const formats = new Map(files.map((file) => [file, formatOf(file)]));
       const has = (format: string) => [...formats.values()].includes(format as never);
-      for (const type of ['nexo', 'oraxen', 'itemsadder'] as const) {
+      for (const type of ['nexo', 'oraxen', 'craftengine', 'itemsadder'] as const) {
         const mine = (file: ConfigFile) => formats.get(file) === type || !formats.get(file) && type !== 'itemsadder';
         if (has(type)) return { type, files: files.filter(mine), others: files.filter((file) => formats.get(file) && !mine(file)) };
       }
@@ -132,10 +133,10 @@ export class Project {
     const config = home.split('/').pop()!.replace(/\.\w+$/, '');
     const name = folders.find((part) => part && !common.test(part)) ?? (common.test(base) && config && !common.test(config) ? config : base);
     const itemsAdder = found.type === 'itemsadder' ? readItemsAdder(found.files, resources, findings) : undefined;
-    const sorted = itemsAdder ?? sortConfigs(found.files, findings);
-    const configs = found.type === 'oraxen' ? readOraxen(sorted, resources, findings) : sorted;
+    const configs = itemsAdder ?? (found.type === 'craftengine' ? readCraftEngine(found.files, resources, findings)
+      : found.type === 'oraxen' ? readOraxen(sortConfigs(found.files, findings), resources, findings) : sortConfigs(found.files, findings));
     const sources = found.type === 'models' ? modelRows(resources, findings) : nexoRows(configs, resources, findings);
-    if (itemsAdder || found.type === 'oraxen') for (const source of sources) source.row = withWorn(source.row, itemsAdder?.off);
+    if (found.type !== 'nexo' && found.type !== 'models') for (const source of sources) source.row = withWorn(source.row, itemsAdder?.off);
     if (!sources.length && !configs.glyphs.length && !configs.recipes.size) throw new PackError('unsupported');
     return new Project(found.type, name, resources, configs, sources, findings.list());
   }
