@@ -238,7 +238,7 @@ function unique(entries: [string, Data][], what: string, findings: Findings): [s
 }
 
 const headNote = 'Invisible when worn on the head';
-const backNote = 'Needs a cosmetics plugin to show on a player’s back';
+const backNote = 'Works in the hand. On a player’s back it needs a cosmetics plugin';
 /** The warnings about how an item looks on a player. */
 function worn(row: Row, model: Data | undefined, resources: Resources, findings: Findings) {
   if (model && resources.hiddenOnHead(model)) {
@@ -247,7 +247,7 @@ function worn(row: Row, model: Data | undefined, resources: Resources, findings:
   }
   if (row.kind !== 'armor' && row.kind !== 'furniture' && row.kind !== 'block' && wornOnBack(row.id)) {
     row.notes.push(backNote);
-    findings.add('warning', 'Wings, hats and backpacks need a cosmetics plugin to show on a player’s back', row.id);
+    findings.add('warning', 'Wings, backpacks and capes work in the hand. To show them on a player’s back you also need a cosmetics plugin', row.id);
   }
 }
 

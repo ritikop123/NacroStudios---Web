@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { maxFiles, safePath } from '@/lib/converter/archive';
-import { cleanId, fixIds, guessMaterial, idProblems, prefixIds, titled, withKind, withMaterial } from '@/lib/converter/ids';
+import { cleanId, fixIds, guessMaterial, idProblems, prefixIds, titled, withKind, withMaterial, wornOnBack } from '@/lib/converter/ids';
 import type { Project } from '@/lib/converter/project';
 import type { Level, Report, Row } from '@/lib/converter/types';
 import { readYaml, writeYaml } from '@/lib/converter/yaml';
@@ -181,6 +181,9 @@ describe('checks', () => {
   it('guesses materials from whole words', () => {
     expect(['ruby_pickaxe', 'ruby_axe', 'Fire-Hoe', 'long_bow', 'elbow', 'shield', 'swordfish'].map(guessMaterial))
       .toEqual(['NETHERITE_PICKAXE', 'NETHERITE_AXE', 'NETHERITE_HOE', 'BOW', 'PAPER', 'SHIELD', 'PAPER']);
+  });
+  it('warns about wings and backpacks, but not about hats', () => {
+    expect(['asura_wings', 'red_backpack', 'santa_hat', 'wingless'].map(wornOnBack)).toEqual([true, true, false, false]);
   });
   it('makes IDs and names', () => {
     expect(cleanId('Épée du Roi!')).toBe('epee_du_roi');
