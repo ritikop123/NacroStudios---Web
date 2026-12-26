@@ -13,6 +13,7 @@ import { type ProductForm, toCents, toSlug } from '@/lib/product-form';
 import type { Status } from '@/lib/shop';
 import { videoId } from '@/lib/video';
 import { Field, Pairs } from './fields';
+import { ReleaseFields, useRelease } from './NewRelease';
 import { Gallery } from './Gallery';
 import { PhotoField } from './PhotoField';
 import { RichEditor } from './RichEditor';
@@ -32,7 +33,8 @@ const start = (category: string, product?: EditableProduct): ProductForm => (pro
   facts: [], gallery: [], video: '', blocks: [], status: 'draft',
 });
 
-export function ProductEditor({ category, product }: { category: string; product?: EditableProduct }) {
+/** `version` is the latest one customers can download. */
+export function ProductEditor({ category, product, version }: { category: string; product?: EditableProduct; version?: string }) {
   const router = useRouter();
   const [values, setValues] = useState(() => start(category, product));
   const [saved, setSaved] = useState(product && { id: product.id, slug: product.slug, category: product.category, stamp: product.stamp });
@@ -41,6 +43,8 @@ export function ProductEditor({ category, product }: { category: string; product
   const [asking, setAsking] = useState(false);
   const [preview, setPreview] = useState(false);
   const [busy, run] = useTransition();
+  const [latest, setLatest] = useState(version);
+  const release = useRelease(latest);
   const set = <K extends keyof ProductForm>(name: K) => (value: ProductForm[K] | ((now: ProductForm[K]) => ProductForm[K])) => {
     setValues((now) => ({ ...now, [name]: typeof value === 'function' ? value(now[name]) : value }));
     setDirty(true);
@@ -48,24 +52,33 @@ export function ProductEditor({ category, product }: { category: string; product
   };
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !release.file) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     addEventListener('beforeunload', warn);
     return () => removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [dirty, release.file]);
 
   const failed = { problem: 'That didn\'t work. Check your connection and try again. Nothing you typed is lost.' };
   const save = (event: FormEvent) => {
     event.preventDefault();
+    // Checked first, so a product is never saved with half of its file filled in.
+    const missing = release.file && release.missing();
+    if (missing) return setMessage({ problem: missing });
     run(async () => {
       const result = await saveProduct(saved?.id ?? null, saved?.stamp ?? null, values).catch(() => failed);
       if ('problem' in result) return setMessage(result);
       setSaved({ ...result, category: values.category });
       setValues((now) => ({ ...now, slug: result.slug }));
       setDirty(false);
-      setMessage({ done: values.status === 'published' ? 'Saved. It is in the shop.' : 'Saved.' });
       // From now on this page edits what it just added.
       if (!saved) history.replaceState(null, '', `/admin/products/${result.id}`);
+      if (release.file) {
+        const typed = release.words.version.trim().replace(/^v(?=\d)/i, '');
+        const problem = await release.send(result.id);
+        if (problem) return setMessage({ problem: `The product is saved, but its file is not online yet. ${problem}` });
+        setLatest(typed);
+      }
+      setMessage({ done: `Saved${release.file ? ', and the file is online' : ''}.${values.status === 'published' ? ' It is in the shop.' : ''}` });
     });
   };
   const remove = () => saved && run(async () => {
@@ -98,6 +111,15 @@ export function ProductEditor({ category, product }: { category: string; product
           <Field label="Works on" placeholder="Paper 1.21" value={values.works} onChange={set('works')} max={100} />
         </div>
         <Field label="Points on the card, one per line" hint="Four short ones fill the card nicely." rows={4} value={values.points.join('\n')} onChange={(text) => set('points')(text.split('\n'))} />
+      </section>
+
+      <section id="file">
+        <div className="heading">
+          <h2>{latest ? 'File: publish an update' : 'File to download'}</h2>
+          {saved && latest && <Link href={`/admin/products/${saved.id}/updates`}>All versions</Link>}
+        </div>
+        <p>{latest ? `Customers download version ${latest} now. Choose a newer file here to replace it.` : 'The jar or zip customers get. It goes online when you save. You can also add it later.'}</p>
+        <ReleaseFields release={release} onChange={() => setMessage({})} />
       </section>
 
       <section>
@@ -157,10 +179,10 @@ export function ProductEditor({ category, product }: { category: string; product
             {statuses.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
-        <p id="status-text" role="status" data-problem={Boolean(message.problem)}>{message.problem ?? message.done ?? (dirty ? 'You have changes that are not saved.' : statuses.find(({ value }) => value === values.status)?.text)}</p>
+        <p id="status-text" role="status" data-problem={Boolean(message.problem)}>{message.problem ?? message.done ?? (dirty || release.file ? 'You have changes that are not saved.' : statuses.find(({ value }) => value === values.status)?.text)}</p>
         {saved && <Link className="button quiet" href={`/admin/products/${saved.id}/updates`}>Files and updates</Link>}
         {saved && <Link className="button quiet" href={`/products/${saved.category}/${saved.slug}`} target="_blank">View page</Link>}
-        <button className="button" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        <button className="button" type="submit" disabled={busy}>{release.busy ? `Uploading ${release.percent}%` : busy ? 'Saving…' : 'Save'}</button>
       </div>
     </form>
   );
