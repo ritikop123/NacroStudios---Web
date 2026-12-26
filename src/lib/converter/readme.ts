@@ -14,10 +14,11 @@ export const converted = ({ converted: { items, glyphs, recipes, models, texture
 
 /** The same steps as on the page. */
 export const installSteps = (item: string) => [
-  'Back up your server and unzip this into plugins/NacroPacks.',
+  'Unzip this into plugins/NacroPacks.',
   'Restart the server. Java players are ready.',
   'For Bedrock players (Geyser), wait until the console says the Bedrock pack is compiled, then restart once more.',
   `Test with /nacropacks give ${item} 1`,
+  'To see every item, use /nacropacks inv',
 ];
 
 export function readme(pack: string, item: string, report: Report) {
