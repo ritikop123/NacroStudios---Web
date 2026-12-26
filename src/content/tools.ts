@@ -4,13 +4,13 @@ import type { Kind, PackType, Problem } from '@/lib/converter/types';
 export const tools = [
   {
     href: '/tools/pack-converter', title: 'Pack Converter',
-    text: 'Drop in a Minecraft item pack and download it ready for our plugin, NacroPacks.',
+    text: 'Turn your ItemsAdder, Nexo, CraftEngine or Oraxen pack into one for our plugin, NacroPacks.',
     action: 'Convert a pack',
   },
 ];
 
 export const converter = {
-  intro: 'Drop in a Minecraft item pack, check the items, and download a zip that works with NacroPacks.',
+  intro: 'Turn your ItemsAdder, Nexo, CraftEngine or Oraxen pack into a NacroPacks pack. It’s easy: drop it in, check the items and download.',
   privacy: 'Your pack never leaves your device. Everything happens in this browser, and nothing is uploaded, not even the file name.',
   drop: 'Drop your pack here',
   over: 'Let go to open it',
