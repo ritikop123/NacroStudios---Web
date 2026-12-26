@@ -20,7 +20,8 @@ export function guessMaterial(text: string) {
 }
 export const isTool = (material: string) => /_(SWORD|PICKAXE|AXE|SHOVEL|HOE)$/.test(material);
 export const isArmor = (material: string) => /_(HELMET|CHESTPLATE|LEGGINGS|BOOTS)$/.test(material);
-export const wornOnBack = (text: string) => words(text).some((word) => /^(wings?|hats?|backpacks?|capes?)$/.test(word));
+/** Hats are not in here: NacroPacks puts those on a player's head itself. */
+export const wornOnBack = (text: string) => words(text).some((word) => /^(wings?|backpacks?|capes?)$/.test(word));
 
 export type IdProblem = 'invalid' | 'twice';
 /** What is wrong with the IDs of the items that are kept, by row key. */
