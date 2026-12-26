@@ -2,7 +2,8 @@ import 'server-only';
 import type { Coin, CoinId } from '@/content/coins';
 
 // Reads public block explorers and nodes, to see what arrived at our addresses and what a coin is worth.
-// All of these work without a key. TRONGRID_API_KEY, BSC_RPC_URL and SOLANA_RPC_URL are optional and raise the limits.
+// All of these work without a key, but refuse now and then (429), as Cloudflare's addresses are shared by many websites. So
+// scan() asks again, and what it missed is read the next time. TRONGRID_API_KEY, BSC_RPC_URL and SOLANA_RPC_URL are optional and raise the limits.
 
 /** Money that arrived. `ref` is the transaction and the place in it. `confirmed` means it won't be undone any more. */
 export type Transfer = { ref: string; txid: string; address: string; units: string; sentAt: Date; confirmed: boolean };
@@ -181,7 +182,10 @@ const scans: Record<CoinId, (ask: Ask) => Promise<Scan>> = { ltc, sol: solana, '
 
 /** What arrived at these addresses since a moment, and maybe some from before it. */
 export async function scan(coin: CoinId, ask: Ask): Promise<Scan> {
-  const { transfers, block } = await scans[coin](ask);
+  const { transfers, block } = await scans[coin](ask).catch(async () => {
+    await new Promise((done) => setTimeout(done, 2000));
+    return scans[coin](ask);
+  });
   // Tricksters send nothing at all, so that their own address shows up in a wallet's history.
   return { transfers: transfers.filter(({ units }) => /^[1-9]\d*$/.test(units)), block };
 }
