@@ -1,5 +1,5 @@
 // IDs, names and materials. Used by the worker and by the table, so both agree on what is wrong.
-import type { Kind, Row } from './types';
+import { type Finding, Findings, type Kind, type Row } from './types';
 
 export const validId = (id: string) => /^[a-z0-9_]+$/.test(id);
 export const cleanId = (text: string) =>
@@ -20,7 +20,7 @@ export function guessMaterial(text: string) {
 }
 export const isTool = (material: string) => /_(SWORD|PICKAXE|AXE|SHOVEL|HOE)$/.test(material);
 export const isArmor = (material: string) => /_(HELMET|CHESTPLATE|LEGGINGS|BOOTS)$/.test(material);
-/** Hats are not in here: NacroPacks puts those on a player's head itself. */
+/** Things that belong on a player's back. */
 export const wornOnBack = (text: string) => words(text).some((word) => /^(wings?|backpacks?|capes?)$/.test(word));
 
 export type IdProblem = 'invalid' | 'twice';
@@ -68,7 +68,8 @@ export function withKind(row: Row, kind: Kind): Row {
     const guess = guessMaterial(row.id);
     material = isTool(guess) ? guess : 'NETHERITE_SWORD';
   }
-  if (kind !== 'tool' && isTool(material)) material = 'PAPER';
+  if (kind === 'elytra') material = 'ELYTRA';
+  else if (row.kind === 'elytra' && kind !== 'tool' || kind !== 'tool' && isTool(material)) material = 'PAPER';
   return { ...row, kind, material };
 }
 export function withMaterial(row: Row, text: string): Row {
@@ -77,3 +78,20 @@ export function withMaterial(row: Row, text: string): Row {
   return { ...row, material, kind: free ? isTool(material) ? 'tool' : 'item' : row.kind };
 }
 export const validMaterial = (row: Row) => /^[A-Z][A-Z0-9_]*$/.test(row.material) || (row.kind === 'template' && !row.material);
+
+/** What to know about how an item looks on a player. It depends on the type that is chosen. */
+export function wornNote({ id, kind, hiddenOnHead }: Row): string | undefined {
+  if (kind === 'back') return 'Worn on the back, in the helmet slot. It tilts when the player looks up or down';
+  if (kind === 'elytra') return 'Worn in the chestplate slot, in the shape of Minecraft’s own elytra';
+  if (kind !== 'item' && kind !== 'tool') return undefined;
+  if (wornOnBack(id)) return 'Works in the hand. To make it wearable, choose “Worn on back” as its type';
+  return hiddenOnHead ? 'Invisible when worn on the head, because the head size in the model is 0' : undefined;
+}
+export function wornFindings(rows: Row[]): Finding[] {
+  const findings = new Findings();
+  for (const row of rows) {
+    const note = row.keep && wornNote(row);
+    if (note) findings.add('warning', note, row.id);
+  }
+  return findings.list();
+}

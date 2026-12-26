@@ -1,6 +1,6 @@
 // The models and textures of a pack: which files there are, what each model needs, and what it looks like.
 import type { Entry } from './archive';
-import { type Box, type Face, Findings, type Picture, type Preview, type Side, type Vec } from './types';
+import { type Box, type Display, type Face, Findings, type Picture, type Preview, type Side, type Vec } from './types';
 import { vanilla } from './vanilla';
 import { type Data, isData } from './yaml';
 
@@ -153,13 +153,20 @@ export class Resources {
 
   model(name: string) { return this.json(file(fullName(name, '.json'), 'models', '.json')); }
 
+  /** How the model sits on a player's head, when it says so. */
+  onHead(model: Data): Display | undefined {
+    const head = this.resolve(model).chain.map(({ display }) => isData(display) ? display.head : undefined).find(isData);
+    return head && { rotation: vec(head.rotation) ?? [0, 0, 0], translation: vec(head.translation) ?? [0, 0, 0], scale: vec(head.scale) ?? [1, 1, 1] };
+  }
   /** True when the model is shrunk to nothing on a player's head. */
-  hiddenOnHead(model: Data) {
-    for (const { display } of this.resolve(model).chain) {
-      const head = isData(display) ? display.head : undefined;
-      if (isData(head)) return Array.isArray(head.scale) && head.scale.length === 3 && head.scale.every((size) => size === 0);
-    }
-    return false;
+  hiddenOnHead(model: Data) { return this.onHead(model)?.scale.every((size) => size === 0) ?? false; }
+
+  /** The textures for elytras, by name. */
+  elytras() {
+    return [...this.files.keys()].flatMap((path) => {
+      const [, space, name] = path.match(/^assets\/([^/]+)\/textures\/(entity\/equipment\/wings\/.+)\.png$/) ?? [];
+      return space ? [`${space}:${name}`] : [];
+    });
   }
 
   preview(model: Data): Preview {

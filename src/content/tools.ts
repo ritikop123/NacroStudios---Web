@@ -22,12 +22,12 @@ export const converter = {
 
 export const supported = [
   { title: 'Nexo packs', text: 'Items, furniture, blocks, glyphs and recipes move over with their settings.' },
-  { title: 'Packs with only models', text: 'Every model becomes an item. You choose which ones are tools or furniture.' },
+  { title: 'Packs with only models', text: 'Every model becomes an item. You choose which ones are tools, furniture or worn on the back.' },
   { title: 'Oraxen and ItemsAdder', text: 'We recognise these packs, but can’t convert them yet. They’re coming soon.' },
 ];
 
 export const packTypes: Record<PackType, string> = { nexo: 'Nexo pack', models: 'Pack with only models' };
-export const kinds: Record<Kind, string> = { item: 'Item', tool: 'Tool', furniture: 'Furniture', block: 'Block', armor: 'Armor', template: 'Template' };
+export const kinds: Record<Kind, string> = { item: 'Item', tool: 'Tool', back: 'Worn on back', elytra: 'Elytra', furniture: 'Furniture', block: 'Block', armor: 'Armor', template: 'Template' };
 
 export const problems: Record<Problem, string> = {
   notArchive: 'This isn’t a zip file, or it’s damaged. Download the pack again and drop in the .zip.',
