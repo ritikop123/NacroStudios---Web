@@ -39,9 +39,9 @@ Files are kept in the database, in pieces of 0.5 MB that the browser sends and p
 
 `src/content/coins.ts` holds the coins and the public addresses customers pay to. A coin without an address is not offered. Never put a private key or recovery phrase there.
 
-Everyone pays to the same address, so each payment asks for an amount of its own, a little above the price. `src/lib/chains.ts` reads public explorers and nodes, and `src/lib/payments.ts` matches what arrived to an order, marks it paid and hands out the licences. It runs every minute (`worker.mjs`, times in `wrangler.jsonc`) and while a payment page is open. What does not match by itself, such as a wrong amount or a second payment, waits for an admin at `/admin/payments`.
+Everyone pays to the same address, so each payment asks for an amount of its own, a little above the price. `src/lib/chains.ts` reads public explorers and nodes, and `src/lib/payments.ts` matches what arrived to an order, marks it paid and hands out the licences. It runs every minute (`worker.mjs`, times in `wrangler.jsonc`) and while a payment page is open. A customer can also paste the transaction ID, which is accepted by itself when the amount is within 10%. What does not match, such as a wrong amount or a second payment, waits for an admin at `/admin/payments`.
 
-It all works without keys. These optional Worker secrets raise the limits of the services it reads: `TRONGRID_API_KEY`, `ETHERSCAN_API_KEY`, and `BSC_RPC_URL` (a node that allows `eth_getLogs`).
+It all works without keys. These optional Worker secrets raise the limits of the services it reads: `TRONGRID_API_KEY`, `BSC_RPC_URL` (a node that allows `eth_getLogs`) and `SOLANA_RPC_URL`.
 
 ## Cloudflare
 

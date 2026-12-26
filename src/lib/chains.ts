@@ -2,7 +2,7 @@ import 'server-only';
 import type { Coin, CoinId } from '@/content/coins';
 
 // Reads public block explorers and nodes, to see what arrived at our addresses and what a coin is worth.
-// All of these work without a key. The keys and BSC_RPC_URL are optional and make the limits higher.
+// All of these work without a key. TRONGRID_API_KEY, BSC_RPC_URL and SOLANA_RPC_URL are optional and raise the limits.
 
 /** Money that arrived. `ref` is the transaction and the place in it. `confirmed` means it won't be undone any more. */
 export type Transfer = { ref: string; txid: string; address: string; units: string; sentAt: Date; confirmed: boolean };
@@ -33,34 +33,35 @@ async function firstOf<T>(places: string[], ask: (place: string) => Promise<T>):
   throw new Error(problems.join('; '));
 }
 
-// Bitcoin and Litecoin --------------------------------------------------------
+// Litecoin ----------------------------------------------------------------------
 
 type EsploraTx = {
   txid: string; status: { confirmed: boolean; block_height?: number; block_time?: number };
   vin: { prevout: { scriptpubkey_address?: string } | null }[]; vout: { scriptpubkey_address?: string; value: number }[];
 };
+const LITECOIN = 'https://litecoinspace.org/api';
+const CONFIRMATIONS = 3;
 
-const esplora = (places: string[], confirmations: number) => ({ addresses }: Ask) =>
-  firstOf(places, async (place): Promise<Scan> => {
-    const transfers: Transfer[] = [];
-    const top = confirmations > 1 ? await json<number>(`${place}/blocks/tip/height`) : 0;
-    for (const address of addresses) {
-      for (const tx of await json<EsploraTx[]>(`${place}/address/${address}/txs`)) {
-        // Change that comes back after spending from our own address is not a payment.
-        if (tx.vin.some(({ prevout }) => prevout?.scriptpubkey_address === address)) continue;
-        const { confirmed, block_height = 0, block_time } = tx.status;
-        tx.vout.forEach((out, i) => {
-          if (out.scriptpubkey_address !== address) return;
-          transfers.push({
-            ref: `${tx.txid}:${i}`, txid: tx.txid, address, units: String(out.value),
-            sentAt: confirmed && block_time ? new Date(block_time * 1000) : new Date(),
-            confirmed: confirmed && (confirmations <= 1 || top - block_height + 1 >= confirmations),
-          });
+async function ltc({ addresses }: Ask): Promise<Scan> {
+  const transfers: Transfer[] = [];
+  const top = await json<number>(`${LITECOIN}/blocks/tip/height`);
+  for (const address of addresses) {
+    for (const tx of await json<EsploraTx[]>(`${LITECOIN}/address/${address}/txs`)) {
+      // Change that comes back after spending from our own address is not a payment.
+      if (tx.vin.some(({ prevout }) => prevout?.scriptpubkey_address === address)) continue;
+      const { confirmed, block_height = 0, block_time } = tx.status;
+      tx.vout.forEach((out, i) => {
+        if (out.scriptpubkey_address !== address) return;
+        transfers.push({
+          ref: `${tx.txid}:${i}`, txid: tx.txid, address, units: String(out.value),
+          sentAt: confirmed && block_time ? new Date(block_time * 1000) : new Date(),
+          confirmed: confirmed && top - block_height + 1 >= CONFIRMATIONS,
         });
-      }
+      });
     }
-    return { transfers, block: 0 };
-  });
+  }
+  return { transfers, block: 0 };
+}
 
 // USDT on Tron ------------------------------------------------------------------
 
@@ -133,49 +134,49 @@ async function bsc({ addresses, since, block }: Ask): Promise<Scan> {
   });
 }
 
-// Ethereum --------------------------------------------------------------------------
+// Solana ----------------------------------------------------------------------------
 
-type EthMove = { hash?: string; /** Blockscout's name for it in the second list. */ transactionHash?: string; timeStamp: string; to: string; value: string; isError: string; txreceipt_status?: string };
-/** About 15 blocks. */
-const ETH_SETTLED = 180_000;
+type Signature = { signature: string; slot: number; blockTime: number | null; err: unknown };
+type SolanaTx = {
+  meta: { err: unknown; preBalances: number[]; postBalances: number[]; loadedAddresses?: { writable: string[]; readonly: string[] } } | null;
+  transaction: { message: { accountKeys: string[] } };
+};
+/** Every transaction is a question of its own, and a website on Cloudflare may only ask so many at a time. The rest wait for the next look. */
+const AT_ONCE = 15;
 
-async function eth({ addresses, since }: Ask): Promise<Scan> {
-  const key = process.env.ETHERSCAN_API_KEY;
-  const places = [...(key ? [`https://api.etherscan.io/v2/api?chainid=1&apikey=${key}`] : []), 'https://eth.blockscout.com/api?'];
+async function solana({ addresses, since, block }: Ask): Promise<Scan> {
+  const places = [...(process.env.SOLANA_RPC_URL ? [process.env.SOLANA_RPC_URL] : []), 'https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
   return firstOf(places, async (place) => {
-    const transfers: Transfer[] = [];
+    // Only what can't be undone any more.
+    const commitment = 'finalized';
+    const found: (Signature & { address: string })[] = [];
     for (const address of addresses) {
-      // Many exchanges pay out through a contract, and those payments are only in the second list.
-      for (const action of ['txlist', 'txlistinternal']) {
-        const answer = await json<{ status: string; message: string; result: EthMove[] | string | null }>(
-          `${place}&module=account&action=${action}&address=${address}&page=1&offset=100&sort=desc`);
-        if (!Array.isArray(answer.result)) {
-          if (/^No .*found/i.test(answer.message)) continue;
-          throw new Error(`${new URL(place).host}: ${answer.message}`);
-        }
-        for (const move of answer.result) {
-          const sentAt = new Date(Number(move.timeStamp) * 1000);
-          if (move.to?.toLowerCase() !== address.toLowerCase() || move.isError !== '0' || move.txreceipt_status === '0' || sentAt < since) continue;
-          const txid = move.hash ?? move.transactionHash;
-          if (!txid) continue;
-          // Named by the amount, as on Tron: the explorers don't agree on another name for the place in a transaction.
-          transfers.push({ ref: `${txid}:${move.value}`, txid, address, units: move.value, sentAt, confirmed: Date.now() - sentAt.getTime() > ETH_SETTLED });
-        }
-      }
+      const signatures = await node<Signature[]>(place, 'getSignaturesForAddress', [address, { limit: 500, commitment }]);
+      found.push(...signatures.filter(({ slot, blockTime }) => slot > block && (blockTime === null || blockTime * 1000 >= since.getTime() - 120_000)).map((one) => ({ ...one, address })));
     }
-    return { transfers, block: 0 };
+    found.sort((a, b) => a.slot - b.slot);
+    const now = found.slice(0, AT_ONCE);
+    const transfers: Transfer[] = [];
+    for (const { signature, blockTime, err, address } of now) {
+      if (err) continue;
+      const { meta, transaction } = await node<SolanaTx>(place, 'getTransaction', [signature, { encoding: 'json', commitment, maxSupportedTransactionVersion: 0 }]);
+      if (!meta || meta.err) continue;
+      const accounts = [...transaction.message.accountKeys, ...(meta.loadedAddresses?.writable ?? []), ...(meta.loadedAddresses?.readonly ?? [])];
+      const at = accounts.indexOf(address);
+      // What our balance grew by, however the money was moved. Tokens are not in it.
+      const units = at < 0 ? 0 : meta.postBalances[at] - meta.preBalances[at];
+      if (units > 0) transfers.push({ ref: signature, txid: signature, address, units: String(units), sentAt: blockTime ? new Date(blockTime * 1000) : new Date(), confirmed: true });
+    }
+    const last = now.at(-1)?.slot ?? 0;
+    // The next one can be in the same slot as the last, so that slot is read again.
+    const more = found.length > now.length && found[now.length].slot === last && now[0].slot < last;
+    return { transfers, block: Math.max(block, more ? last - 1 : last) };
   });
 }
 
 // ---------------------------------------------------------------------------------------
 
-const scans: Record<CoinId, (ask: Ask) => Promise<Scan>> = {
-  btc: esplora(['https://mempool.space/api', 'https://blockstream.info/api'], 1),
-  ltc: esplora(['https://litecoinspace.org/api'], 3),
-  'usdt-trc20': tron,
-  'usdt-bep20': bsc,
-  eth,
-};
+const scans: Record<CoinId, (ask: Ask) => Promise<Scan>> = { ltc, sol: solana, 'usdt-trc20': tron, 'usdt-bep20': bsc };
 
 /** What arrived at these addresses since a moment, and maybe some from before it. */
 export async function scan(coin: CoinId, ask: Ask): Promise<Scan> {
@@ -184,7 +185,7 @@ export async function scan(coin: CoinId, ask: Ask): Promise<Scan> {
   return { transfers: transfers.filter(({ units }) => /^[1-9]\d*$/.test(units)), block };
 }
 
-const names: Partial<Record<CoinId, string>> = { btc: 'bitcoin', ltc: 'litecoin', eth: 'ethereum' };
+const names: Partial<Record<CoinId, string>> = { ltc: 'litecoin', sol: 'solana' };
 
 /** Dollars for one coin right now. */
 export async function usdRate(coin: Coin): Promise<number> {
