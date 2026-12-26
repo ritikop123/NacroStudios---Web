@@ -153,7 +153,8 @@ export async function checkPayments(): Promise<void> {
     } catch (error) {
       console.error(`Checking ${coin} failed:`, error);
       const problem = error instanceof Error ? error.message : String(error);
-      await query('update crypto_checks set problem = $2 where coin = $1', [coin, problem.slice(0, 500)]).catch(() => {});
+      // Refusals are usually over in seconds, so the next look needn't wait for the whole pause.
+      await query(`update crypto_checks set problem = $2, started_at = now() - $3::interval + interval '5 seconds' where coin = $1`, [coin, problem.slice(0, 500), PAUSE]).catch(() => {});
     }
   }));
   await settleAll();

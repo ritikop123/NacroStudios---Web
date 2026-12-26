@@ -41,7 +41,7 @@ Files are kept in the database, in pieces of 0.5 MB that the browser sends and p
 
 Everyone pays to the same address, so each payment asks for an amount of its own, a little above the price. `src/lib/chains.ts` reads public explorers and nodes, and `src/lib/payments.ts` matches what arrived to an order, marks it paid and hands out the licences. It runs every minute (`worker.mjs`, times in `wrangler.jsonc`) and while a payment page is open. A customer can also paste the transaction ID, which is accepted by itself when the amount is within 10%. What does not match, such as a wrong amount or a second payment, waits for an admin at `/admin/payments`.
 
-Set two Worker secrets, both free: `ANKR_API_KEY` (BEP20 and Solana, from ankr.com/rpc) and `TRONGRID_API_KEY` (TRC20, from trongrid.io). Without them the services often refuse the website, because it shares its address with other websites on Cloudflare: Solana payments may never be found, USDT ones late. `BSC_RPC_URL` (a node that allows `eth_getLogs`) and `SOLANA_RPC_URL` can name other nodes, which are then asked first. `/admin/payments` shows when each coin was last looked at.
+It all works without keys. These optional Worker secrets raise the limits of the services it reads: `TRONGRID_API_KEY`, `BSC_RPC_URL` (a node that allows `eth_getLogs`) and `SOLANA_RPC_URL`.
 
 ## Cloudflare
 
