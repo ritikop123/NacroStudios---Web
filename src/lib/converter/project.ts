@@ -1,10 +1,11 @@
 // One opened pack: finds out what it is, lists its items, and writes the zip for NacroPacks.
 import { archiveKind, type Entry, newBudget, openArchive, type Unrar } from './archive';
-import { cleanId, guessMaterial, idProblems, isArmor, isTool, titled, validMaterial, wornOnBack } from './ids';
+import { onBack } from './back';
+import { cleanId, guessMaterial, idProblems, isArmor, isTool, titled, validMaterial, withKind, wornFindings, wornOnBack, words } from './ids';
 import { type ConfigFile, type Configs, convert, formatOf, sortConfigs, unknownOptions } from './nexo';
 import { readme } from './readme';
 import { fullName, Resources } from './resources';
-import { type Analysis, type Finding, Findings, type Kind, PackError, type PackType, type Preview, type Report, type Row } from './types';
+import { type Analysis, type Box, type Display, type Finding, Findings, type Kind, PackError, type PackType, type Preview, type Report, type Row } from './types';
 import { vanilla } from './vanilla';
 import { type Data, isData, readYaml, writeYaml } from './yaml';
 import { writeZip, type ZipFile } from './zip';
@@ -134,16 +135,19 @@ export class Project {
     return { type: this.type, name: this.name, rows, materials: vanilla.materials, report: { converted: this.summary(rows), findings: this.findings } };
   }
 
-  preview(key: number): Preview {
-    const source = this.sources[key];
+  /** What an item looks like. With `back`, on the back of a player. */
+  preview(key: number, back = false): Preview {
     try {
-      if (source?.item) return nexoPreview(source.item, this.resources);
-      if (source?.texture) return this.resources.preview({ parent: 'item/generated', textures: { layer0: source.texture } });
-      const model = source?.model && this.resources.model(source.model);
-      return model ? this.resources.preview(model) : { kind: 'none' };
+      const model = modelOf(this.sources[key], this.resources);
+      const preview = this.resources.preview(model);
+      const boxes = back && solid(preview);
+      return boxes && preview.kind !== 'none' ? { kind: 'model', boxes, textures: preview.textures, turn: [0, 0, 0], worn: this.back(this.sources[key], boxes) } : preview;
     } catch {
       return { kind: 'none' };
     }
+  }
+  private back(source: Source, boxes: Box[]): Display {
+    return onBack(boxes, source.row.id, this.resources.onHead(modelOf(source, this.resources)));
   }
 
   /** Writes the download. `rows` is the table as the visitor left it. */
@@ -177,14 +181,22 @@ export class Project {
 
     const files: ZipFile[] = [];
     const text = (path: string, content: string) => files.push({ path, read: () => new TextEncoder().encode(content) as Uint8Array<ArrayBuffer> });
-    text(`items/${slug}.yml`, writeYaml(kept.map((row) => [row.id, this.item(row, convert(this.sources[row.key].item, how(row.id)) as Data | undefined)])));
+    // The model that is worn builds on the one from the pack, which stays as it was for other items.
+    const worn = (row: Row) => {
+      const source = this.sources[row.key];
+      const model = modelOf(source, this.resources);
+      const boxes = solid(this.resources.preview(model)) ?? [];
+      text(`pack/external_packs/${folder}/assets/${slug}/models/worn/${row.id}.json`, JSON.stringify({ ...model, display: { head: this.back(source, boxes) } }, null, 2));
+      return `${slug}:worn/${row.id}`;
+    };
+    text(`items/${slug}.yml`, writeYaml(kept.map((row) => [row.id, wearable(row, this.item(row, convert(this.sources[row.key].item, how(row.id)) as Data | undefined), worn)])));
     if (this.configs.glyphs.length) text(`glyphs/${slug}.yml`, writeYaml(unique(this.configs.glyphs, 'glyph', findings)));
     for (const [type, recipes] of this.configs.recipes) {
       text(`recipes/${type}/${slug}.yml`, writeYaml(unique(recipes, `${type} recipe`, findings).map(([id, recipe]) => [id, convert(recipe, how(`${type} recipe ${id}`))])));
     }
     for (const [path, entry] of this.resources.files) files.push({ path: `pack/external_packs/${folder}/${path}`, read: entry.read });
 
-    const report: Report = { converted: this.summary(rows), findings: findings.list() };
+    const report: Report = { converted: this.summary(rows), findings: [...findings.list(), ...wornFindings(rows)] };
     const first = (kept.find(({ kind }) => kind !== 'template') ?? kept[0])?.id ?? '';
     text('README.txt', readme(folder, first, report));
     return { parts: writeZip(files), fileName: `${folder}-for-NacroPacks.zip`, report, first };
@@ -237,18 +249,32 @@ function unique(entries: [string, Data][], what: string, findings: Findings): [s
   });
 }
 
-const headNote = 'Invisible when worn on the head';
-const backNote = 'Works in the hand. On a player’s back it needs a cosmetics plugin';
-/** The warnings about how an item looks on a player. */
-function worn(row: Row, model: Data | undefined, resources: Resources, findings: Findings) {
-  if (model && resources.hiddenOnHead(model)) {
-    row.notes.push(headNote);
-    findings.add('warning', `${headNote}, because the head size in the model is 0`, row.id);
+/** Adds what makes an item wearable. `worn` writes its model for on the back, and gives the name of that. */
+function wearable(row: Row, item: Data, worn: (row: Row) => string): Data {
+  const components = isData(item.Components) ? item.Components : {};
+  if (row.kind === 'elytra') {
+    const glides = row.material === 'ELYTRA' ? {} : { Components: { ...components, glider: true } };
+    return { ...item, ...glides, CustomArmor: { id: row.id, elytra: row.elytra } };
   }
-  if (row.kind !== 'armor' && row.kind !== 'furniture' && row.kind !== 'block' && wornOnBack(row.id)) {
-    row.notes.push(backNote);
-    findings.add('warning', 'Wings, backpacks and capes work in the hand. To show them on a player’s back you also need a cosmetics plugin', row.id);
-  }
+  if (row.kind !== 'back') return item;
+  const pack = Object.entries(isData(item.Pack) ? item.Pack : {}).filter(([option]) => !/^(model|parent|parent_model|textures?)$/.test(option));
+  return { ...item, Pack: { model: worn(row), ...Object.fromEntries(pack) }, Components: { ...components, equippable: { slot: 'HEAD' } } };
+}
+
+/** The shape of an item as boxes. A flat one becomes a thin plate. */
+function solid(preview: Preview): Box[] | undefined {
+  if (preview.kind === 'model') return preview.boxes;
+  if (preview.kind === 'none') return undefined;
+  return preview.textures.map((_, texture) => {
+    const face = { uv: [0, 0, 16, 16] as [number, number, number, number], turn: 0, texture };
+    return { from: [0, 0, 7.5 - texture / 50], to: [16, 16, 8.5 + texture / 50], faces: { north: { ...face, uv: [16, 0, 0, 16] }, south: face } };
+  });
+}
+
+/** Finds the elytra texture that goes with an item: one with the same name, or the only one when the item is a pair of wings. */
+function elytraFor(id: string, elytras: string[]) {
+  const same = elytras.find((name) => cleanId(name.split('/').pop()!) === id);
+  return same ?? (elytras.length === 1 && words(id).some((word) => /^(wings?|elytras?)$/.test(word)) ? elytras[0] : undefined);
 }
 
 function modelRows(resources: Resources, findings: Findings): Source[] {
@@ -256,10 +282,12 @@ function modelRows(resources: Resources, findings: Findings): Source[] {
   const missing = new Map(models.map(({ name, path, model }) => [name, resources.check(model, path)]));
   const parents = new Set(models.flatMap(({ model }) => typeof model.parent === 'string' ? fullName(model.parent) : []));
   const sources: Source[] = [];
+  const elytras = resources.elytras();
   const add = (path: string, kind: Partial<Source>) => {
     const id = cleanId(path.split(/[/:]/).pop()!);
     const material = guessMaterial(id);
-    const row: Row = { key: sources.length, id, name: titled(id), material, kind: isTool(material) ? 'tool' : 'item', keep: true, notes: [] };
+    const start: Row = { key: sources.length, id, name: titled(id), material, kind: isTool(material) ? 'tool' : 'item', keep: true, notes: [], elytra: elytraFor(id, elytras) };
+    const row = start.kind === 'tool' ? start : withKind(start, start.elytra ? 'elytra' : wornOnBack(id) ? 'back' : 'item');
     sources.push({ row, ...kind });
     return row;
   };
@@ -271,7 +299,7 @@ function modelRows(resources: Resources, findings: Findings): Source[] {
     else {
       const row = add(name, { model: name });
       if (missing.get(name)) row.notes.push('Some of its files are missing');
-      worn(row, model, resources, findings);
+      row.hiddenOnHead = resources.hiddenOnHead(model);
     }
   }
   const textures = [...resources.files.keys()].flatMap((path) => {
@@ -280,9 +308,10 @@ function modelRows(resources: Resources, findings: Findings): Source[] {
   });
   if (!models.length) {
     // Only pictures: each one becomes a flat item, apart from the ones that are for something else.
-    for (const { name } of textures) if (!/:(.*\/)?(gui|font|entity|environment|misc|painting|particle|colormap|map|mob_effect|models|trims|effect)\//.test(name)) worn(add(name, { texture: name }), undefined, resources, findings);
+    for (const { name } of textures) if (!/:(.*\/)?(gui|font|entity|environment|misc|painting|particle|colormap|map|mob_effect|models|trims|effect)\//.test(name)) add(name, { texture: name });
   } else {
     const used = new Set(models.flatMap(({ model }) => [...resources.resolve(model).textures.values()].map((name) => fullName(name))));
+    for (const { row } of sources) if (row.elytra) used.add(row.elytra);
     for (const { path, name } of textures) if (!used.has(name)) findings.add('skipped', 'Textures that no model uses. They are in the download, but are not items', path);
   }
   if (!sources.length) throw new PackError('unsupported');
@@ -307,6 +336,7 @@ function nexoRows(configs: Configs, resources: Resources, findings: Findings): S
   };
   for (const [id, glyph] of configs.glyphs) if (typeof glyph.texture === 'string') need('texture', glyph.texture, `glyph ${id}`);
 
+  const elytras = resources.elytras();
   return configs.items.map(([id, item], key) => {
     const pack = isData(item.Pack) ? item.Pack : {};
     const name = item[nameKey(item)];
@@ -327,15 +357,19 @@ function nexoRows(configs: Configs, resources: Resources, findings: Findings): S
     const unknown = unknownOptions(item);
     for (const option of unknown) findings.add('check', 'Check this one', `${id}: ${option} is not an option we know`);
     if (unknown.length) row.notes.push(`Check ${unknown.join(', ')}`);
-    worn(row, typeof pack.model === 'string' ? resources.model(pack.model) : undefined, resources, findings);
+    const model = typeof pack.model === 'string' ? resources.model(pack.model) : undefined;
+    if (model) row.hiddenOnHead = resources.hiddenOnHead(model);
+    if (!isData(item.CustomArmor)) row.elytra = elytraFor(id, elytras);
     return { row, item };
   });
 }
 
-function nexoPreview(item: Data, resources: Resources): Preview {
-  const pack = isData(item.Pack) ? item.Pack : {};
-  const model = typeof pack.model === 'string' ? resources.model(pack.model) : undefined;
-  if (model) return resources.preview(model);
+/** The model of an item: one that builds on its model file, or one made from its textures. */
+function modelOf({ item, model, texture }: Source, resources: Resources): Data {
+  if (texture) return { parent: 'item/generated', textures: { layer0: texture } };
+  if (model) return { parent: model };
+  const pack = isData(item?.Pack) ? item.Pack : {};
+  if (typeof pack.model === 'string' && resources.model(pack.model)) return { parent: fullName(pack.model, '.json') };
   const given = pack.textures ?? pack.texture;
   const textures: Data = {};
   if (isData(given)) for (const [name, value] of Object.entries(given)) textures[name] = typeof value === 'string' ? value.replace(/\.png$/i, '') : value;
@@ -343,5 +377,5 @@ function nexoPreview(item: Data, resources: Resources): Preview {
   const parent = typeof pack.parent_model === 'string' ? pack.parent_model : 'item/generated';
   if (/cube_all$/.test(parent) && textures.layer0) textures.all = textures.layer0;
   if (/cross$/.test(parent) && textures.layer0) textures.cross = textures.layer0;
-  return resources.preview({ parent, textures });
+  return { parent, textures };
 }

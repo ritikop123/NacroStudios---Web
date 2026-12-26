@@ -5,7 +5,7 @@ import { type Analysis, PackError, type Preview, type Problem, type Report, type
 
 export type Request =
   | { id: number; do: 'open'; file: File }
-  | { id: number; do: 'preview'; key: number }
+  | { id: number; do: 'preview'; key: number; back: boolean }
   | { id: number; do: 'build'; rows: Row[]; name: string };
 export type Built = { blob: Blob; fileName: string; report: Report; first: string };
 export type Answer = { id: number; value: Analysis | Preview | Built } | { id: number; problem: Problem | 'crashed'; detail: string };
@@ -22,7 +22,7 @@ async function answer(request: Request): Promise<Analysis | Preview | Built> {
     return project.analysis();
   }
   if (!project) throw new Error('No pack is open');
-  if (request.do === 'preview') return project.preview(request.key);
+  if (request.do === 'preview') return project.preview(request.key, request.back);
   const { parts, ...rest } = project.build(request.rows, request.name);
   return { ...rest, blob: new Blob(parts, { type: 'application/zip' }) };
 }

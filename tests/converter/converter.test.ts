@@ -49,6 +49,45 @@ describe('detection', () => {
   });
 });
 
+describe('things to wear', () => {
+  const assets = (name: string, more: object = {}) => ({ [`assets/a/models/${name}.json`]: model(`a:${name}`, more), [`assets/a/textures/${name}.png`]: png });
+
+  it('puts wings on the back, through the helmet slot', async () => {
+    const out = build(await open({ ...assets('fire_wings', { display: { head: { scale: [0, 0, 0] } } }) }, 'Fire.zip'));
+    expect(out.yaml('items/fire.yml').fire_wings).toEqual({
+      itemname: 'Fire Wings', material: 'PAPER', Pack: { model: 'fire:worn/fire_wings' }, Components: { equippable: { slot: 'HEAD' } },
+    });
+    const worn = JSON.parse(out.text('pack/external_packs/Fire/assets/fire/models/worn/fire_wings.json'));
+    expect(worn.parent).toBe('a:fire_wings');
+    // The plate is 16 by 16 and 1 thick, from z 0 to 1. Its middle comes 4 below the neck, and its front 2.5 behind it.
+    expect(worn.display.head).toEqual({ rotation: [0, 0, 0], scale: [1.6, 1.6, 1.6], translation: [0, -12.8, 16.8] });
+    expect(JSON.parse(out.text('pack/external_packs/Fire/assets/a/models/fire_wings.json')).display.head.scale).toEqual([0, 0, 0]);
+  });
+  it('keeps the place that the maker chose on the back', async () => {
+    const head = { rotation: [0, 180, 0], translation: [0, -20, 10], scale: [2, 2, 2] };
+    const out = build(await open(assets('backpack', { display: { head } }), 'Bags.zip'));
+    expect(JSON.parse(out.text('pack/external_packs/Bags/assets/bags/models/worn/backpack.json')).display.head).toEqual(head);
+  });
+  it('makes an elytra when the pack has a texture for it', async () => {
+    const project = await open({ ...assets('ice_wings'), 'assets/a/textures/entity/equipment/wings/ice.png': png }, 'Ice.zip');
+    expect(project.analysis().rows).toMatchObject([{ kind: 'elytra', material: 'ELYTRA' }]);
+    expect(build(project).yaml('items/ice.yml').ice_wings).toEqual({
+      itemname: 'Ice Wings', material: 'ELYTRA', Pack: { model: 'a:ice_wings' }, CustomArmor: { id: 'ice_wings', elytra: 'a:entity/equipment/wings/ice' },
+    });
+    const other = build(project, project.analysis().rows.map((row) => withKind(row, 'back'))).yaml('items/ice.yml').ice_wings;
+    expect(other).toMatchObject({ material: 'PAPER', Components: { equippable: { slot: 'HEAD' } } });
+    expect(other.CustomArmor).toBeUndefined();
+  });
+  it('makes a Nexo item with only a texture wearable, and keeps its other settings', async () => {
+    const project = await open({ 'Nexo/items/a.yml': 'cape:\n  material: PAPER\n  Pack:\n    texture: a:cape\n    custom_model_data: 5\n  Components:\n    max_stack_size: 1\n', 'Nexo/pack/assets/a/textures/cape.png': png }, 'Capes.zip');
+    const { rows } = project.analysis();
+    expect(rows[0].kind).toBe('item');
+    const out = build(project, [withKind(rows[0], 'back')], 'Capes');
+    expect(out.yaml('items/capes.yml').cape).toMatchObject({ Pack: { model: 'capes:worn/cape', custom_model_data: 5 }, Components: { max_stack_size: 1, equippable: { slot: 'HEAD' } } });
+    expect(JSON.parse(out.text('pack/external_packs/Capes/assets/capes/models/worn/cape.json'))).toMatchObject({ parent: 'item/generated', textures: { layer0: 'a:cape' } });
+  });
+});
+
 describe('a pack with only models', () => {
   it('turns the Asura pack into 7 items', async () => {
     const project = await open(asura, 'Asura.zip');
@@ -57,12 +96,13 @@ describe('a pack with only models', () => {
     expect(rows.filter(({ material }) => material === 'PAPER')).toHaveLength(6);
     expect(rows.find(({ id }) => id === 'asura_sword')).toMatchObject({ material: 'NETHERITE_SWORD', kind: 'tool', name: 'Asura Sword' });
     expect(found(report, 'missing')).toEqual([]);
-    expect(found(report, 'warning').find(({ text }) => /worn on the head/.test(text))?.where).toHaveLength(7);
-    expect(found(report, 'warning').find(({ text }) => /cosmetics plugin/.test(text))?.where).toEqual(['asura_wings']);
+    expect(rows.find(({ id }) => id === 'asura_wings')).toMatchObject({ material: 'PAPER', kind: 'back' });
 
     const out = build(project);
     expect(out.fileName).toBe('Asura-for-NacroPacks.zip');
-    expect(out.paths).toHaveLength(16);
+    expect(out.paths).toHaveLength(17);
+    expect(found(out.report, 'warning').find(({ text }) => /worn on the head/.test(text))?.where).toHaveLength(6);
+    expect(found(out.report, 'warning').find(({ text }) => /helmet slot/.test(text))?.where).toEqual(['asura_wings']);
     expect(out.paths.filter((path) => !path.startsWith('pack/external_packs/Asura/assets/asura/'))).toEqual(['README.txt', 'items/asura.yml']);
     expect(out.yaml('items/asura.yml').asura_sword).toEqual({ itemname: 'Asura Sword', material: 'NETHERITE_SWORD', Pack: { model: 'asura:asura_sword' } });
     expect(out.text('README.txt')).toContain('/nacropacks give asura_card_coin 1');

@@ -1,6 +1,8 @@
-/** What an item becomes. The visitor can pick the first three; the others come from a Nexo config and stay as they are. */
-export type Kind = 'item' | 'tool' | 'furniture' | 'block' | 'armor' | 'template';
-export const choosable: Kind[] = ['item', 'tool', 'furniture'];
+/** What an item becomes. `block`, `armor` and `template` come from a Nexo config and stay as they are. */
+export type Kind = 'item' | 'tool' | 'back' | 'elytra' | 'furniture' | 'block' | 'armor' | 'template';
+/** What the visitor can pick. An elytra also needs a texture for it in the pack. */
+export const choosable: Kind[] = ['item', 'tool', 'back', 'furniture'];
+export const kindsFor = ({ elytra }: Row): Kind[] => elytra ? [...choosable, 'elytra'] : choosable;
 
 /** One item in the visitor's table. */
 export type Row = {
@@ -16,6 +18,10 @@ export type Row = {
   keep: boolean;
   /** What the checks found, in words. */
   notes: string[];
+  /** The model is shrunk to nothing on a player's head. */
+  hiddenOnHead?: boolean;
+  /** The texture in the pack that this item has as an elytra. */
+  elytra?: string;
 };
 
 export type Level = 'skipped' | 'missing' | 'check' | 'warning' | 'error';
@@ -34,12 +40,14 @@ export class PackError extends Error {
 }
 
 export type Vec = [number, number, number];
+/** How a model is turned, moved and sized in one place, such as on the head. */
+export type Display = { rotation: Vec; translation: Vec; scale: Vec };
 export type Side = 'north' | 'south' | 'east' | 'west' | 'up' | 'down';
 export type Face = { uv: [number, number, number, number]; turn: number; /** Index in `textures`, or -1 when it is missing. */ texture: number };
 export type Box = { from: Vec; to: Vec; rotation?: { origin: Vec; angles: Vec; rescale: boolean }; faces: Partial<Record<Side, Face>> };
 export type Picture = { png: Uint8Array<ArrayBuffer>; /** The file holds several frames below each other. */ animated: boolean };
 export type Preview =
-  | { kind: 'model'; boxes: Box[]; textures: Picture[]; turn: Vec }
+  | { kind: 'model'; boxes: Box[]; textures: Picture[]; turn: Vec; /** Drawn on a player, with this `head` position. */ worn?: Display }
   | { kind: 'flat'; textures: Picture[] }
   | { kind: 'none' };
 

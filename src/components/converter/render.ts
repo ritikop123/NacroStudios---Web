@@ -1,9 +1,10 @@
 // Draws the previews: 3D models with three.js, flat textures on a canvas. Loaded when the first preview is needed.
 import {
-  Box3, BufferGeometry, CanvasTexture, Color, DirectionalLight, Euler, Float32BufferAttribute, Group, HemisphereLight, MathUtils, Matrix4, Mesh,
+  Box3, BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, Euler, Float32BufferAttribute, Group, HemisphereLight, MathUtils, Matrix4, Mesh,
   MeshLambertMaterial, NearestFilter, OrthographicCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { headMiddle, headScale } from '@/lib/converter/back';
 import type { Box, Picture, Preview, Side, Vec } from '@/lib/converter/types';
 
 type Model = Extract<Preview, { kind: 'model' }>;
@@ -41,8 +42,15 @@ function place(box: Box) {
   return matrix.multiply(new Matrix4().makeTranslation(-origin[0], -origin[1], -origin[2]));
 }
 
-async function build({ boxes, textures, turn }: Model) {
-  const group = new Group();
+/** A plain player from behind, with the neck at 0: head, body, arms and legs. */
+const player: [Vec, Vec][] = [
+  [[-4, 0, -4], [4, 8, 4]], [[-4, -12, -2], [4, 0, 2]], [[-7.9, -12, -2], [-4.1, 0, 2]], [[4.1, -12, -2], [7.9, 0, 2]],
+  [[-3.9, -24, -2], [-0.1, -12, 2]], [[0.1, -24, -2], [3.9, -12, 2]],
+];
+
+async function build({ boxes, textures, turn, worn }: Model) {
+  const item = new Group();
+  const group = new Group().add(item);
   const canvases = await Promise.all(textures.map((picture) => paint(picture).catch(() => undefined)));
   // One mesh for each texture, and one for the faces whose texture is missing.
   for (let texture = -1; texture < canvases.length; texture++) {
@@ -80,10 +88,21 @@ async function build({ boxes, textures, turn }: Model) {
       material.map.generateMipmaps = false;
       material.map.colorSpace = SRGBColorSpace;
     } else material.color = new Color('#c93ad8');
-    group.add(new Mesh(geometry, material));
+    item.add(new Mesh(geometry, material));
   }
-  // Turned the way it lies in the inventory.
-  group.rotation.set(...turn.map(MathUtils.degToRad) as Vec, 'XYZ');
+  if (worn) {
+    // The same steps as the game takes for an item on the head.
+    item.position.set(...worn.translation).multiplyScalar(headScale).add(new Vector3(0, headMiddle, 0));
+    item.rotation.set(...worn.rotation.map(MathUtils.degToRad) as Vec, 'XYZ');
+    item.scale.set(...worn.scale).multiplyScalar(headScale);
+    for (const [from, to] of player) {
+      const part = new Mesh(new BoxGeometry(...to.map((value, i) => value - from[i]) as Vec), new MeshLambertMaterial({ color: '#8fb3ad' }));
+      part.position.set(...from.map((value, i) => (value + to[i]) / 2) as Vec);
+      group.add(part);
+    }
+  }
+  // Turned the way it lies in the inventory, or to show the back of the player.
+  group.rotation.set(...(worn ? [14, -28, 0] : turn).map(MathUtils.degToRad) as Vec, 'XYZ');
   const scene = new Scene();
   scene.add(group, new HemisphereLight('#ffffff', '#8a97a0', 2.1));
   const sun = new DirectionalLight('#ffffff', 1.7);
@@ -96,12 +115,13 @@ async function build({ boxes, textures, turn }: Model) {
 }
 
 function clear(group: Group) {
-  for (const child of group.children) {
+  group.traverse((child) => {
+    if (!(child instanceof Mesh)) return;
     const { geometry, material } = child as Mesh<BufferGeometry, MeshLambertMaterial>;
     geometry.dispose();
     material.map?.dispose();
     material.dispose();
-  }
+  });
 }
 
 function camera(half: number) {

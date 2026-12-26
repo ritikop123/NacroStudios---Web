@@ -6,18 +6,18 @@ import type { Preview } from '@/lib/converter/types';
 type Found = { preview: Preview; src?: string };
 
 /** The small picture in the table. Items without one get an empty tile, and are converted all the same. */
-export function ItemPreview({ id, name, preview, onOpen }: { id: number; name: string; preview: (key: number) => Promise<Preview>; onOpen: (preview: Preview) => void }) {
+export function ItemPreview({ id, back, name, preview, onOpen }: { id: number; back: boolean; name: string; preview: (key: number, back: boolean) => Promise<Preview>; onOpen: (preview: Preview) => void }) {
   const [found, setFound] = useState<Found>();
   useEffect(() => {
     let gone = false;
     (async () => {
-      const result = await preview(id);
+      const result = await preview(id, back);
       // Without WebGL, or with a picture that cannot be read, there is no thumbnail.
       const src = result.kind === 'none' ? undefined : await import('./render').then(({ thumbnail }) => thumbnail(result)).catch(() => undefined);
       if (!gone) setFound({ preview: result, src });
     })();
     return () => { gone = true; };
-  }, [id, preview]);
+  }, [id, back, preview]);
 
   if (found && !found.src) return <span className="tile" data-none="true">No preview</span>;
   return (
@@ -53,7 +53,7 @@ export function PreviewDialog({ name, preview, onClose }: { name: string; previe
         <h3>{name}</h3>
         <button type="button" className="button quiet" onClick={onClose}>Close</button>
         {preview.kind === 'model'
-          ? <><canvas ref={canvas} aria-label={`3D model of ${name}`} role="img" /><p>Drag to turn it, scroll or pinch to zoom.</p></>
+          ? <><canvas ref={canvas} aria-label={`3D model of ${name}`} role="img" /><p>{preview.worn && 'This is how it sits on a player. '}Drag to turn it, scroll or pinch to zoom.</p></>
           // eslint-disable-next-line @next/next/no-img-element -- drawn in the browser a moment ago
           : src && <img src={src} alt={name} />}
       </div>

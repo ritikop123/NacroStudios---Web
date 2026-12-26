@@ -2,14 +2,14 @@
 
 import { memo, useCallback, useMemo, useState } from 'react';
 import { kinds } from '@/content/tools';
-import { cleanId, fixIds, idProblems, prefixIds, validMaterial, withKind, withMaterial } from '@/lib/converter/ids';
-import { type Analysis, choosable, type Kind, type Preview, type Row } from '@/lib/converter/types';
+import { cleanId, fixIds, idProblems, prefixIds, validMaterial, withKind, withMaterial, wornNote } from '@/lib/converter/ids';
+import { type Analysis, choosable, type Kind, kindsFor, type Preview, type Row } from '@/lib/converter/types';
 import { ItemPreview, PreviewDialog } from './ItemPreview';
 
 const page = 50;
 type Change = (next: (rows: Row[]) => Row[]) => void;
 
-export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack: Analysis; preview: (key: number) => Promise<Preview>; onChange: Change }) {
+export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack: Analysis; preview: (key: number, back: boolean) => Promise<Preview>; onChange: Change }) {
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(page);
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
@@ -53,7 +53,7 @@ export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack
         <label className="tick"><input type="checkbox" checked={all} onChange={() => setChosen(all ? new Set() : new Set(found.map(({ key }) => key)))} />{chosen.size ? `${chosen.size} selected` : `Select all ${found.length}`}</label>
         {chosen.size > 0 && (
           <>
-            <select aria-label="Type for the selected items" value="" onChange={(event) => { const kind = event.target.value as Kind; changeChosen((row) => choosable.includes(row.kind) ? withKind(row, kind) : row); }}>
+            <select aria-label="Type for the selected items" value="" onChange={(event) => { const kind = event.target.value as Kind; changeChosen((row) => kindsFor(row).includes(row.kind) ? withKind(row, kind) : row); }}>
               <option value="" disabled>Set type</option>
               {choosable.map((kind) => <option key={kind} value={kind}>{kinds[kind]}</option>)}
             </select>
@@ -85,10 +85,12 @@ export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack
 
 const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onChange, preview, onOpen }: {
   row: Row; problem?: 'invalid' | 'twice'; unknown: boolean; chosen: boolean; onChoose: (key: number) => void;
-  onChange: (key: number, next: (row: Row) => Row) => void; preview: (key: number) => Promise<Preview>; onOpen: (open: { row: Row; preview: Preview }) => void;
+  onChange: (key: number, next: (row: Row) => Row) => void; preview: (key: number, back: boolean) => Promise<Preview>; onOpen: (open: { row: Row; preview: Preview }) => void;
 }) {
   // Written as typed, and only tidied up when the visitor moves on.
   const [typed, setTyped] = useState<string>();
+  const worn = wornNote(row);
+  const found = worn ? [...row.notes, worn] : row.notes;
   const notes = [
     problem === 'invalid' && 'This ID can only use a-z, 0-9 and _',
     problem === 'twice' && 'Another item has this ID',
@@ -100,7 +102,7 @@ const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onCha
   return (
     <li data-out={!row.keep}>
       <input type="checkbox" checked={chosen} aria-label={`Select ${label}`} onChange={() => onChoose(row.key)} />
-      <ItemPreview id={row.key} name={label} preview={preview} onOpen={(found) => onOpen({ row, preview: found })} />
+      <ItemPreview id={row.key} back={row.kind === 'back'} name={label} preview={preview} onOpen={(opened) => onOpen({ row, preview: opened })} />
       <label><span>ID</span><input value={row.id} spellCheck={false} autoCapitalize="none" aria-invalid={Boolean(problem)} onChange={(event) => { const id = event.target.value; onChange(row.key, (now) => ({ ...now, id })); }} /></label>
       <label><span>Name</span><input value={row.name} spellCheck={false} onChange={(event) => { const name = event.target.value; onChange(row.key, (now) => ({ ...now, name })); }} /></label>
       <label>
@@ -112,13 +114,13 @@ const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onCha
       </label>
       <label>
         <span>Type</span>
-        {choosable.includes(row.kind)
-          ? <select value={row.kind} onChange={(event) => { const kind = event.target.value as Kind; onChange(row.key, (now) => withKind(now, kind)); }}>{choosable.map((kind) => <option key={kind} value={kind}>{kinds[kind]}</option>)}</select>
+        {kindsFor(row).includes(row.kind)
+          ? <select value={row.kind} onChange={(event) => { const kind = event.target.value as Kind; onChange(row.key, (now) => withKind(now, kind)); }}>{kindsFor(row).map((kind) => <option key={kind} value={kind}>{kinds[kind]}</option>)}</select>
           : <output>{kinds[row.kind]}</output>}
       </label>
       <button type="button" className="keep" aria-label={`${row.keep ? 'Leave out' : 'Put back'} ${label}`} onClick={() => onChange(row.key, (now) => ({ ...now, keep: !now.keep }))}>{row.keep ? 'Leave out' : 'Put back'}</button>
-      {row.keep && (notes.length > 0 || row.notes.length > 0) && (
-        <p>{notes.map((note) => <strong key={note}>{note}</strong>)}{row.notes.map((note) => <span key={note}>{note}</span>)}</p>
+      {row.keep && (notes.length > 0 || found.length > 0) && (
+        <p>{notes.map((note) => <strong key={note}>{note}</strong>)}{found.map((note) => <span key={note}>{note}</span>)}</p>
       )}
     </li>
   );

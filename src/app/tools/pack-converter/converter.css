@@ -51,7 +51,7 @@
 .bulk .button { white-space: nowrap; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
 
-.item-head, .item-list li { display: grid; grid-template-columns: 22px 76px minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.15fr) 128px 92px; align-items: center; gap: 0 14px; }
+.item-head, .item-list li { display: grid; grid-template-columns: 22px 76px minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.15fr) 164px 92px; align-items: center; gap: 0 14px; }
 .item-head { margin-top: 18px; padding: 0 16px 8px; font-size: 15px; color: #c3d5d1; }
 .item-head span:first-child { grid-column: 2; }
 .item-list { display: grid; gap: 8px; }
