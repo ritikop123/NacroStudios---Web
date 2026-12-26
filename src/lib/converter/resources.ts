@@ -162,8 +162,10 @@ export class Resources {
   model(name: string) { return this.json(file(fullName(name, '.json'), 'models', '.json')); }
 
   /** How the model sits on a player's head, when it says so. */
-  onHead(model: Data): Display | undefined {
-    const head = this.resolve(model).chain.map(({ display }) => isData(display) ? display.head : undefined).find(isData);
+  onHead(model: Data) { return this.shown(model, 'head'); }
+  /** How the model is moved in one of the places that `display` names, such as `fixed`. */
+  shown(model: Data, where: string): Display | undefined {
+    const head = this.resolve(model).chain.map(({ display }) => isData(display) ? display[where] : undefined).find(isData);
     return head && { rotation: vec(head.rotation) ?? [0, 0, 0], translation: vec(head.translation) ?? [0, 0, 0], scale: vec(head.scale) ?? [1, 1, 1] };
   }
   /** True when the model is shrunk to nothing on a player's head. */

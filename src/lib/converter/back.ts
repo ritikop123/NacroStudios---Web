@@ -8,7 +8,7 @@ export const headScale = 0.625;
 /** The middle of the head, above the neck where it turns. */
 export const headMiddle = 4;
 
-function turn([x, y, z]: Vec, axis: 0 | 1 | 2, degrees: number): Vec {
+export function turn([x, y, z]: Vec, axis: 0 | 1 | 2, degrees: number): Vec {
   const [cos, sin] = [Math.cos(degrees * Math.PI / 180), Math.sin(degrees * Math.PI / 180)];
   if (axis === 0) return [x, y * cos - z * sin, y * sin + z * cos];
   if (axis === 1) return [x * cos + z * sin, y, z * cos - x * sin];
@@ -16,7 +16,7 @@ function turn([x, y, z]: Vec, axis: 0 | 1 | 2, degrees: number): Vec {
 }
 
 /** The corners of a box, seen from the middle of the block. */
-function corners({ from, to, rotation }: Box): Vec[] {
+export function corners({ from, to, rotation }: Box): Vec[] {
   return [0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
     let point: Vec = [n & 1 ? from[0] : to[0], n & 2 ? from[1] : to[1], n & 4 ? from[2] : to[2]];
     if (rotation) {

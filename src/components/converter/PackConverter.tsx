@@ -5,7 +5,7 @@ import { converter as say, crashed, packTypes, problems, supported } from '@/con
 import { Converter, ConverterError } from '@/lib/converter/client';
 import { idProblems, validMaterial, wornFindings } from '@/lib/converter/ids';
 import { converted, installSteps } from '@/lib/converter/readme';
-import type { Analysis, Preview, Row } from '@/lib/converter/types';
+import type { Analysis, Preview, Row, Shown } from '@/lib/converter/types';
 import type { Built } from '@/lib/converter/worker';
 import { DropZone } from './DropZone';
 import { ItemTable } from './ItemTable';
@@ -78,7 +78,7 @@ export function PackConverter() {
   };
   // What was downloaded no longer matches the table once something changes.
   const change = useCallback((next: (rows: Row[]) => Row[]) => { setRows(next); forget(); }, [forget]);
-  const preview = useCallback((key: number, back: number): Promise<Preview> => worker.current?.preview(key, back).catch(() => ({ kind: 'none' as const })) ?? Promise.resolve({ kind: 'none' }), []);
+  const preview = useCallback((key: number, shown: Shown): Promise<Preview> => worker.current?.preview(key, shown).catch(() => ({ kind: 'none' as const })) ?? Promise.resolve({ kind: 'none' }), []);
 
   const wrong = useMemo(() => idProblems(rows).size + rows.filter((row) => row.keep && !validMaterial(row)).length, [rows]);
   const kept = rows.filter(({ keep }) => keep).length;

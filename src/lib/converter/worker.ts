@@ -1,11 +1,11 @@
 // Runs next to the page, so a big pack does not freeze it. Nothing here sends anything to a server: the only things it
 // fetches are parts of this website.
 import type { Project } from './project';
-import { type Analysis, PackError, type Preview, type Problem, type Report, type Row } from './types';
+import { type Analysis, PackError, type Preview, type Problem, type Report, type Row, type Shown } from './types';
 
 export type Request =
   | { id: number; do: 'open'; file: File }
-  | { id: number; do: 'preview'; key: number; back: number }
+  | { id: number; do: 'preview'; key: number; shown: Shown }
   | { id: number; do: 'build'; rows: Row[]; name: string };
 export type Built = { blob: Blob; fileName: string; report: Report; first: string };
 export type Answer = { id: number; value: Analysis | Preview | Built } | { id: number; problem: Problem | 'crashed'; detail: string };
@@ -22,7 +22,7 @@ async function answer(request: Request): Promise<Analysis | Preview | Built> {
     return project.analysis();
   }
   if (!project) throw new Error('No pack is open');
-  if (request.do === 'preview') return project.preview(request.key, request.back);
+  if (request.do === 'preview') return project.preview(request.key, request.shown);
   const { parts, ...rest } = project.build(request.rows, request.name);
   return { ...rest, blob: new Blob(parts, { type: 'application/zip' }) };
 }

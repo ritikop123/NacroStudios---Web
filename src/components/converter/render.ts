@@ -48,7 +48,14 @@ const player: [Vec, Vec][] = [
   [[-3.9, -24, -2], [-0.1, -12, 2]], [[0.1, -24, -2], [3.9, -12, 2]],
 ];
 
-async function build({ boxes, textures, turn, worn }: Model) {
+function block(from: Vec, to: Vec, color: string) {
+  const part = new Mesh(new BoxGeometry(...to.map((value, i) => value - from[i]) as Vec), new MeshLambertMaterial({ color }));
+  part.position.set(...from.map((value, i) => (value + to[i]) / 2) as Vec);
+  return part;
+}
+const figure = () => new Group().add(...player.map(([from, to]) => block(from, to, '#8fb3ad')));
+
+async function build({ boxes, textures, turn, worn, stands }: Model) {
   const item = new Group();
   const group = new Group().add(item);
   const canvases = await Promise.all(textures.map((picture) => paint(picture).catch(() => undefined)));
@@ -95,14 +102,25 @@ async function build({ boxes, textures, turn, worn }: Model) {
     item.position.set(...worn.translation).multiplyScalar(headScale).add(new Vector3(0, headMiddle, 0));
     item.rotation.set(...worn.rotation.map(MathUtils.degToRad) as Vec, 'XYZ');
     item.scale.set(...worn.scale).multiplyScalar(headScale);
-    for (const [from, to] of player) {
-      const part = new Mesh(new BoxGeometry(...to.map((value, i) => value - from[i]) as Vec), new MeshLambertMaterial({ color: '#8fb3ad' }));
-      part.position.set(...from.map((value, i) => (value + to[i]) / 2) as Vec);
-      group.add(part);
+    group.add(figure());
+  }
+  if (stands) {
+    const [middle, ...steps] = stands.map((each) => new Vector3(...each));
+    item.matrixAutoUpdate = false;
+    item.matrix.makeBasis(steps[0], steps[1], steps[2]).setPosition(middle);
+    const { max, min } = new Box3().setFromObject(item);
+    // A player is a little smaller than the boxes it is made of, and stands beside it.
+    const person = figure();
+    person.scale.setScalar(15 / 16);
+    person.position.set(Math.ceil((max.x + 16) / 16) * 16, 24 * 15 / 16, 0);
+    const [left, right, back, front] = [Math.min(min.x, -8), person.position.x + 8, Math.min(min.z, -8), Math.max(max.z, 8)].map((value) => Math.round(value / 16));
+    for (let x = Math.min(left, 0); x <= right; x++) {
+      for (let z = Math.min(back, 0); z <= Math.max(front, 0); z++) group.add(block([x * 16 - 8, -2, z * 16 - 8], [x * 16 + 8, -0.05, z * 16 + 8], (x + z) % 2 ? '#35625f' : '#3d6f6b'));
     }
+    group.add(person);
   }
   // Turned the way it lies in the inventory, or to show the back of the player.
-  group.rotation.set(...(worn ? [14, -28, 0] : turn).map(MathUtils.degToRad) as Vec, 'XYZ');
+  group.rotation.set(...(worn ? [14, -28, 0] : stands ? [22, -28, 0] : turn).map(MathUtils.degToRad) as Vec, 'XYZ');
   const scene = new Scene();
   scene.add(group, new HemisphereLight('#ffffff', '#8a97a0', 2.1));
   const sun = new DirectionalLight('#ffffff', 1.7);
@@ -170,6 +188,8 @@ export async function show(preview: Model, canvas: HTMLCanvasElement) {
   // Room for the model from every side.
   const half = Math.max(size.length() / 2, 0.1) * 1.05;
   const view = camera(half);
+  // The floor is wide and low, so it leaves a lot of room.
+  if (preview.stands) view.zoom = 1.5;
   const controls = new OrbitControls(view, canvas);
   controls.enablePan = false;
   controls.minZoom = 0.5;

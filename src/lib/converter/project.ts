@@ -8,7 +8,8 @@ import { type ConfigFile, type Configs, convert, formatOf, sortConfigs, unknownO
 import { oraxenAsset, readOraxen } from './oraxen';
 import { readme } from './readme';
 import { fullName, Resources } from './resources';
-import { type Analysis, type Box, type Display, type Finding, Findings, type Kind, PackError, type PackType, type Preview, type Report, type Row } from './types';
+import { onFloor, standing } from './stand';
+import { type Analysis, type Box, type Display, type Finding, Findings, type Kind, PackError, type PackType, type Preview, type Report, type Row, type Shown } from './types';
 import { vanilla } from './vanilla';
 import { type Data, isData, readYaml, writeYaml } from './yaml';
 import { writeZip, type ZipFile } from './zip';
@@ -44,7 +45,7 @@ function withWorn(row: Row, off?: Set<string>): Row {
 }
 /** Which option holds the name that players see. */
 const nameKey = (item: Data) => typeof item.itemname !== 'string' && typeof item.customname === 'string' ? 'customname' : 'itemname';
-const furniture = (id: string) => ({ hitbox: { barriers: ['0,0,0'] }, drop: { silktouch: false, loots: [{ nacro_item: id }] } });
+const furniture = (id: string, properties?: Data): Data => ({ ...properties && { properties }, hitbox: { barriers: ['0,0,0'] }, drop: { silktouch: false, loots: [{ nacro_item: id }] } });
 
 const plugins: Record<PackType, string> = { nexo: 'Nexo', oraxen: 'Oraxen', craftengine: 'CraftEngine', itemsadder: 'ItemsAdder', models: '' };
 /** Folders and files whose name says nothing about the pack. */
@@ -155,9 +156,11 @@ export class Project {
     return { type: this.type, name: this.name, rows, materials: vanilla.materials, report: { converted: this.summary(rows), findings: this.findings } };
   }
 
-  /** What an item looks like. With `back`, on the back of a player at that size. */
-  preview(key: number, back = 0): Preview {
+  /** What an item looks like. */
+  preview(key: number, shown: Shown = 'item'): Preview {
     try {
+      if (shown === 'placed') return this.placed(this.sources[key]);
+      const back = shown === 'item' ? 0 : shown;
       const model = modelOf(this.sources[key], this.resources);
       const preview = this.resources.preview(model);
       const boxes = back ? solid(preview) : undefined;
@@ -165,6 +168,21 @@ export class Project {
     } catch {
       return { kind: 'none' };
     }
+  }
+  private placed(source: Source): Preview {
+    const inPack = isData(source.item?.Mechanics) && isData(source.item.Mechanics.furniture) ? source.item.Mechanics.furniture : undefined;
+    // Placed furniture can look like another item of the pack.
+    const other = typeof inPack?.item === 'string' ? this.sources.find(({ row }) => row.id === inPack.item) : undefined;
+    const model = modelOf(other ?? source, this.resources);
+    const preview = this.resources.preview(model);
+    const boxes = solid(preview);
+    const stands = boxes && standing(inPack ?? this.furniture(source), (where) => this.resources.shown(model, where));
+    if (!boxes || !stands || preview.kind === 'none') return preview;
+    return { kind: 'model', boxes, textures: preview.textures, turn: preview.kind === 'model' ? preview.turn : [0, 0, 0], stands };
+  }
+  /** The options for an item that the visitor turned into furniture. */
+  private furniture(source: Source, id = source.row.id) {
+    return furniture(id, onFloor(solid(this.resources.preview(modelOf(source, this.resources))) ?? []));
   }
   private back(source: Source, boxes: Box[], preview: Preview, size: number): Display {
     return onBack(boxes, source.row.id, preview.kind === 'model' ? preview.turn : [0, 0, 0], size, this.resources.onHead(modelOf(source, this.resources)));
@@ -230,7 +248,7 @@ export class Project {
         itemname: row.name, material: row.material,
         Pack: texture ? { parent_model: row.kind === 'tool' ? 'item/handheld' : 'item/generated', texture } : { model },
       };
-      if (row.kind === 'furniture') item.Mechanics = { furniture: furniture(row.id) };
+      if (row.kind === 'furniture') item.Mechanics = { furniture: this.furniture(this.sources[row.key], row.id) };
       return item;
     }
     const item: Data = {};
@@ -245,7 +263,7 @@ export class Project {
     if (row.kind !== before.kind) {
       const mechanics = isData(item.Mechanics) ? { ...item.Mechanics } : {};
       delete mechanics.furniture;
-      if (row.kind === 'furniture') mechanics.furniture = furniture(row.id);
+      if (row.kind === 'furniture') mechanics.furniture = this.furniture(this.sources[row.key], row.id);
       if (Object.keys(mechanics).length) item.Mechanics = mechanics;
       else delete item.Mechanics;
       const parent = isData(item.Pack) && typeof item.Pack.parent_model === 'string' ? fullName(item.Pack.parent_model) : '';
