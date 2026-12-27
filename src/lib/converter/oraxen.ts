@@ -41,7 +41,9 @@ export function readOraxen({ items, glyphs, recipes }: Configs, resources: Resou
     items: items.map(([id, item]) => [id, readItem(id, renamed(copy(item)) as Data, armors, resources, findings)]),
     glyphs: glyphs.flatMap(([id, glyph]): [string, Data][] => {
       if (/^(textures\/)?required\//.test(String(glyph.texture ?? ''))) { findings.add('skipped', 'Images that Oraxen adds to every pack. NacroPacks has its own', id); return []; }
-      return [[id, copy(glyph) as Data]];
+      // What has to do with chat is in a section of its own here.
+      const { chat, ...rest } = copy(glyph) as Data;
+      return [[id, { ...rest, ...isData(chat) ? chat : {} }]];
     }),
     recipes: new Map([...recipes].map(([type, list]) => [type, list.map(([id, recipe]) => [id, renamed(recipe) as Data])])),
   };

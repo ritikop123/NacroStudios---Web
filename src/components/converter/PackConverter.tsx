@@ -5,9 +5,10 @@ import { converter as say, crashed, packTypes, problems, supported } from '@/con
 import { Converter, ConverterError } from '@/lib/converter/client';
 import { idProblems, validMaterial, wornFindings } from '@/lib/converter/ids';
 import { converted, installSteps } from '@/lib/converter/readme';
-import type { Analysis, Preview, Row, Shown } from '@/lib/converter/types';
+import type { Analysis, Emoji, Preview, Row, Shown } from '@/lib/converter/types';
 import type { Built } from '@/lib/converter/worker';
 import { DropZone } from './DropZone';
+import { EmojiList } from './EmojiList';
 import { ItemTable } from './ItemTable';
 import { ReportView } from './ReportView';
 
@@ -20,6 +21,7 @@ type Download = Built & { url: string };
 export function PackConverter() {
   const [state, setState] = useState<State>({ step: 'empty' });
   const [rows, setRows] = useState<Row[]>([]);
+  const [emojis, setEmojis] = useState<Emoji[]>([]);
   const [name, setName] = useState('');
   const [rights, setRights] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,7 @@ export function PackConverter() {
       const pack = await own.open(file);
       if (worker.current !== own) return;
       setRows(pack.rows);
+      setEmojis(pack.emojis);
       setName(pack.name);
       setState({ step: 'ready', pack });
     } catch (error) {
@@ -78,17 +81,18 @@ export function PackConverter() {
   };
   // What was downloaded no longer matches the table once something changes.
   const change = useCallback((next: (rows: Row[]) => Row[]) => { setRows(next); forget(); }, [forget]);
+  const changeEmojis = useCallback((next: (emojis: Emoji[]) => Emoji[]) => { setEmojis(next); forget(); }, [forget]);
   const preview = useCallback((key: number, shown: Shown): Promise<Preview> => worker.current?.preview(key, shown).catch(() => ({ kind: 'none' as const })) ?? Promise.resolve({ kind: 'none' }), []);
 
   const wrong = useMemo(() => idProblems(rows).size + rows.filter((row) => row.keep && !validMaterial(row)).length, [rows]);
-  const kept = rows.filter(({ keep }) => keep).length;
+  const kept = [...rows, ...emojis].filter(({ keep }) => keep).length;
 
   const download = async () => {
     if (busy || !worker.current) return;
     setBusy(true);
     forget();
     try {
-      const built = await worker.current.build(rows, name);
+      const built = await worker.current.build(rows, emojis, name);
       url.current = URL.createObjectURL(built.blob);
       setDone({ ...built, url: url.current });
       const link = document.createElement('a');
@@ -128,7 +132,7 @@ export function PackConverter() {
 
   const { pack } = state;
   const report = done?.report ?? { ...pack.report, findings: [...pack.report.findings, ...wornFindings(rows)] };
-  const reason = !kept ? 'Keep at least one item to download the pack.' : wrong ? `Fix the ${wrong === 1 ? 'item' : `${wrong} items`} marked in the table first.` : !rights ? 'Tick the box above to download the pack.' : '';
+  const reason = !kept && !pack.report.converted.recipes && !pack.menu ? 'Keep at least one thing to download the pack.' : wrong ? `Fix the ${wrong === 1 ? 'item' : `${wrong} items`} marked in the table first.` : !rights ? 'Tick the box above to download the pack.' : '';
   return (
     <>
       <section className="convert-top opened">
@@ -142,7 +146,8 @@ export function PackConverter() {
       </section>
       <div className="listings convert">
         <div className="wrap">
-          <ItemTable rows={rows} pack={pack} preview={preview} onChange={change} />
+          {rows.length > 0 && <ItemTable rows={rows} pack={pack} preview={preview} onChange={change} />}
+          {emojis.length > 0 && <EmojiList emojis={emojis} preview={preview} onChange={changeEmojis} />}
           <section className="finish">
             <h2>Download</h2>
             <label className="named">

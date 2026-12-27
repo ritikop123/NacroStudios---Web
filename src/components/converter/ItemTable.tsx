@@ -61,6 +61,13 @@ export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack
               <input aria-label="Base item for the selected items" list="materials" value={material} placeholder="Base item" spellCheck={false} onChange={(event) => setMaterial(event.target.value)} />
               <button className="button quiet" disabled={!material.trim()}>Set base item</button>
             </form>
+            {pack.tooltips.length > 0 && (
+              <select aria-label="Tooltip for the selected items" value="" onChange={(event) => { const style = event.target.value; changeChosen((row) => ({ ...row, tooltip: style === 'none' ? undefined : style })); }}>
+                <option value="" disabled>Set tooltip</option>
+                <option value="none">No tooltip</option>
+                {pack.tooltips.map((style) => <option key={style} value={style}>{style}</option>)}
+              </select>
+            )}
             <button type="button" className="button quiet" onClick={() => changeChosen((row) => ({ ...row, keep: !allKept }))}>{allKept ? 'Leave out' : 'Put back'}</button>
           </>
         )}
@@ -72,7 +79,7 @@ export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack
         {found.slice(0, limit).map((row) => (
           <Item
             key={row.key} row={row} problem={problems.get(row.key)} unknown={Boolean(row.material) && validMaterial(row) && !materials.has(row.material)}
-            chosen={chosen.has(row.key)} onChoose={choose} onChange={change} preview={preview} onOpen={setOpen}
+            tooltips={pack.tooltips} chosen={chosen.has(row.key)} onChoose={choose} onChange={change} preview={preview} onOpen={setOpen}
           />
         ))}
       </ul>
@@ -83,8 +90,8 @@ export function ItemTable({ rows, pack, preview, onChange }: { rows: Row[]; pack
   );
 }
 
-const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onChange, preview, onOpen }: {
-  row: Row; problem?: 'invalid' | 'twice'; unknown: boolean; chosen: boolean; onChoose: (key: number) => void;
+const Item = memo(function Item({ row, problem, unknown, tooltips, chosen, onChoose, onChange, preview, onOpen }: {
+  row: Row; problem?: 'invalid' | 'twice'; unknown: boolean; tooltips: string[]; chosen: boolean; onChoose: (key: number) => void;
   onChange: (key: number, next: (row: Row) => Row) => void; preview: (key: number, shown: Shown) => Promise<Preview>; onOpen: (open: { row: Row; preview: Preview }) => void;
 }) {
   // Written as typed, and only tidied up when the visitor moves on.
@@ -102,7 +109,7 @@ const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onCha
   return (
     <li data-out={!row.keep}>
       <input type="checkbox" checked={chosen} aria-label={`Select ${label}`} onChange={() => onChoose(row.key)} />
-      <ItemPreview id={row.key} shown={row.kind === 'back' ? row.size ?? 1 : row.kind === 'furniture' ? 'placed' : 'item'} name={label} preview={preview} onOpen={(opened) => onOpen({ row, preview: opened })} />
+      <ItemPreview id={row.key} shown={row.bare && row.tooltip ? `tooltip:${row.tooltip}` : row.kind === 'back' ? row.size ?? 1 : row.kind === 'furniture' ? 'placed' : 'item'} name={label} preview={preview} onOpen={(opened) => onOpen({ row, preview: opened })} />
       <label><span>ID</span><input value={row.id} spellCheck={false} autoCapitalize="none" aria-invalid={Boolean(problem)} onChange={(event) => { const id = event.target.value; onChange(row.key, (now) => ({ ...now, id })); }} /></label>
       <label><span>Name</span><input value={row.name} spellCheck={false} onChange={(event) => { const name = event.target.value; onChange(row.key, (now) => ({ ...now, name })); }} /></label>
       <label>
@@ -119,12 +126,21 @@ const Item = memo(function Item({ row, problem, unknown, chosen, onChoose, onCha
           : <output>{kinds[row.kind]}</output>}
       </label>
       <button type="button" className="keep" aria-label={`${row.keep ? 'Leave out' : 'Put back'} ${label}`} onClick={() => onChange(row.key, (now) => ({ ...now, keep: !now.keep }))}>{row.keep ? 'Leave out' : 'Put back'}</button>
-      {row.keep && (notes.length > 0 || found.length > 0) && (
+      {row.keep && (notes.length > 0 || found.length > 0 || tooltips.length > 0) && (
         <p>{notes.map((note) => <strong key={note}>{note}</strong>)}{found.map((note) => <span key={note}>{note}</span>)}
           {row.kind === 'back' && (
             <select aria-label={`Size of ${label} on the back`} value={row.size ?? 1} onChange={(event) => { const size = Number(event.target.value); onChange(row.key, (now) => ({ ...now, size })); }}>
               {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5].map((size) => <option key={size} value={size}>Size {size * 100}%</option>)}
             </select>
+          )}
+          {tooltips.length > 0 && (
+            <select aria-label={`Tooltip of ${label}`} value={row.tooltip ?? ''} onChange={(event) => { const tooltip = event.target.value || undefined; onChange(row.key, (now) => ({ ...now, tooltip })); }}>
+              <option value="">No tooltip</option>
+              {[...new Set([...tooltips, ...row.tooltip ? [row.tooltip] : []])].map((style) => <option key={style} value={style}>Tooltip {style}</option>)}
+            </select>
+          )}
+          {row.tooltip && !row.bare && tooltips.includes(row.tooltip) && (
+            <button type="button" className="see" onClick={async () => { const opened = await preview(row.key, `tooltip:${row.tooltip!}`); if (opened.kind !== 'none') onOpen({ row, preview: opened }); }}>See the tooltip</button>
           )}
         </p>
       )}

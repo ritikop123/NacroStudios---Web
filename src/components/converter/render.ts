@@ -152,9 +152,10 @@ let small: WebGLRenderer | undefined;
 const thumbSize = 144;
 
 /** A picture of the item for in the table. */
-export async function thumbnail(preview: Preview): Promise<string | undefined> {
+export async function thumbnail(preview: Preview, name?: string): Promise<string | undefined> {
   if (preview.kind === 'none') return undefined;
   if (preview.kind === 'flat') return (await flat(preview)).toDataURL();
+  if (preview.kind === 'tooltip') return (await tooltip(preview, name)).toDataURL();
   const { scene, group, size } = await build(preview);
   try {
     // One renderer for the whole table, because browsers allow only a few.
@@ -177,6 +178,49 @@ async function flat({ textures }: Extract<Preview, { kind: 'flat' }>) {
   const context = canvas.getContext('2d')!;
   context.imageSmoothingEnabled = false;
   for (const layer of layers) context.drawImage(layer, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** A tooltip the way the game draws it, around `name` and some lore. Without a name it is empty. */
+async function tooltip({ textures, slices }: Extract<Preview, { kind: 'tooltip' }>, name?: string) {
+  const layers = await Promise.all(textures.map(paint));
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d')!;
+  // One pixel of the game is this many here, so the text is sharp.
+  const size = 6;
+  const font = `600 ${8 * size}px ${getComputedStyle(document.body).fontFamily}`;
+  // Names can hold colours such as <#ff0000>, which players do not see.
+  const lines = name === undefined ? [] : [name.replace(/<[^<>]*>/g, '').trim() || name, 'Your lore goes here,', 'one line below the other'];
+  context.font = font;
+  // The game leaves 12 pixels around the text, and 2 below the name.
+  const wide = Math.max(60, ...lines.map((line) => Math.ceil(context.measureText(line).width / size))) + 24;
+  const high = lines.length ? lines.length * 10 + 24 : 56;
+  canvas.width = wide * size;
+  canvas.height = high * size;
+  context.imageSmoothingEnabled = false;
+  layers.forEach((layer, n) => {
+    const { width, height, border: [left, top, right, bottom] } = slices[n] ?? { width: layer.width, height: layer.height, border: [0, 0, 0, 0] };
+    const [columns, rows] = [[0, left, width - right, width], [0, top, height - bottom, height]];
+    const [acrosses, downs] = [[0, left, wide - right, wide], [0, top, high - bottom, high]];
+    // The picture can be sharper than the size that the pack gives it.
+    const [sharpX, sharpY] = [layer.width / width, layer.height / height];
+    for (let x = 0; x < 3; x++) {
+      for (let y = 0; y < 3; y++) {
+        const [fromWide, fromHigh, toWide, toHigh] = [columns[x + 1] - columns[x], rows[y + 1] - rows[y], acrosses[x + 1] - acrosses[x], downs[y + 1] - downs[y]];
+        if (fromWide <= 0 || fromHigh <= 0 || toWide <= 0 || toHigh <= 0) continue;
+        context.drawImage(layer, columns[x] * sharpX, rows[y] * sharpY, fromWide * sharpX, fromHigh * sharpY, acrosses[x] * size, downs[y] * size, toWide * size, toHigh * size);
+      }
+    }
+  });
+  context.font = font;
+  context.textBaseline = 'top';
+  lines.forEach((line, i) => {
+    const [x, y] = [12 * size, (12 + i * 10 + (i ? 2 : 0)) * size];
+    context.fillStyle = 'rgb(0 0 0 / .6)';
+    context.fillText(line, x + size, y + size);
+    context.fillStyle = i ? '#c9c9d4' : '#ffffff';
+    context.fillText(line, x, y);
+  });
   return canvas;
 }
 

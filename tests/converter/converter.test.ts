@@ -325,7 +325,7 @@ categories: { all: { icon: 'gems:ore' } }
     const { out } = await convert();
     expect(out.yaml('recipes/shaped/gems.yml').sword).toEqual({ result: { nacro_item: 'ruby_sword' }, shape: ['_R_', '_R_', '_S_'], ingredients: { R: { nacro_item: 'ore' }, S: { minecraft_type: 'STICK' } } });
     expect(out.yaml('recipes/blasting/gems.yml').smelt).toEqual({ result: { minecraft_type: 'DIAMOND', amount: 2 }, input: { nacro_item: 'ore' }, cookingTime: 80, experience: 1 });
-    expect(out.yaml('glyphs/gems.yml').star).toEqual({ texture: 'gems:ore', height: 9, ascent: 7 });
+    expect(out.yaml('glyphs/gems.yml').star).toEqual({ texture: 'gems:ore', height: 9, ascent: 7, placeholders: [':star:'], is_emoji: true });
     const texts = out.report.findings.flatMap(({ where }) => where);
     expect(texts).toContain('ruby_sword: events.interact');
     expect(texts).toContain('categories in contents/gems/configs/items.yml');
@@ -602,6 +602,107 @@ describe('unsafe packs', () => {
     new DataView(bomb.buffer, bomb.byteOffset).setUint32(at + 24, 10, true);
     const outcome = await open(bomb).then((project) => project.analysis().rows.length, (error) => error.problem);
     expect(outcome === 0 || outcome === 'corrupted' || outcome === 'unsupported').toBe(true);
+  });
+});
+
+describe('a tooltip pack', () => {
+  const sprites = 'Fire/assets/fire/textures/gui/sprites/tooltip';
+  const meta = { gui: { scaling: { type: 'nine_slice', width: 100, height: 100, border: 9 } } };
+  const files: Files = {
+    [`${sprites}/fire_background.png`]: png, [`${sprites}/fire_background.png.mcmeta`]: meta,
+    [`${sprites}/fire_frame.png`]: png, [`${sprites}/fire_frame.png.mcmeta`]: { gui: { scaling: { type: 'nine_slice', width: 100, height: 100, border: { left: 1, top: 2, right: 3, bottom: 4 } } } },
+  };
+  it('gives every tooltip an item to try it on', async () => {
+    const project = await open(files);
+    const { type, rows, tooltips } = project.analysis();
+    expect([type, tooltips]).toEqual(['tooltips', ['fire:fire']]);
+    expect(project.preview(0, 'tooltip:fire:fire')).toMatchObject({ kind: 'tooltip', slices: [{ width: 100, border: [9, 9, 9, 9] }, { border: [1, 2, 3, 4] }] });
+    const out = build(project, rows, 'Fire');
+    expect(out.yaml('items/fire.yml')).toEqual({ fire: { itemname: 'Fire', material: 'NETHERITE_SWORD', Components: { tooltip_style: 'fire:fire' } } });
+    expect(out.paths).toContain('pack/external_packs/Fire/assets/fire/textures/gui/sprites/tooltip/fire_frame.png.mcmeta');
+    expect(out.text('README.txt')).toContain('tooltip_style: fire:fire');
+  });
+  it('lets items have another tooltip, or none', async () => {
+    const project = await open({ ...files, 'Fire/items/a.yml': 'a:\n  material: PAPER\n  Components: { tooltip_style: "fire:fire" }\nb:\n  material: PAPER\n  Components: { max_stack_size: 1 }\nc:\n  material: PAPER\n  Components: { tooltip_style: "fire:gone" }\n' });
+    const { rows, report } = project.analysis();
+    expect(rows.map(({ tooltip }) => tooltip)).toEqual(['fire:fire', undefined, 'fire:gone']);
+    expect(found(report, 'missing')).toEqual([{ level: 'missing', text: 'The tooltip fire:gone is not in the pack', where: ['item c'] }]);
+    const items = build(project, rows.map((row) => ({ ...row, tooltip: row.id === 'b' ? 'fire:fire' : undefined })), 'x').yaml('items/x.yml');
+    expect(items.a).toEqual({ material: 'PAPER' });
+    expect(items.b.Components).toEqual({ max_stack_size: 1, tooltip_style: 'fire:fire' });
+  });
+});
+
+describe('an emoji pack', () => {
+  const files: Files = {
+    'Plugins/Nexo/glyphs/faces.yml': "smile:\n  texture: lab:faces/smile.png\n  height: 10\n  ascent: 8\n  is_emoji: true\n  placeholders: [':smile:']\n  permission: faces.smile\nsad:\n  texture: lab:faces/sad.png\n  height: 10\n  ascent: 8\n  is_emoji: true\n  placeholders: [':sad:']\n",
+    'Plugins/Nexo/pack/assets/lab/textures/faces/smile.png': png, 'Plugins/Nexo/pack/assets/lab/textures/faces/sad.png': png,
+    'Plugins/ItemsAdder/contents/faces/configs/faces.yml': 'info: { namespace: faces }\nfont_images:\n  smile: { path: font/smile.png, scale_ratio: 10, y_position: 9, show_in_gui: true, suggest_in_command: true }\n',
+    'Plugins/ItemsAdder/contents/faces/resourcepack/assets/faces/textures/font/smile.png': png,
+    'Files/smile.png': png,
+  };
+  it('converts a pack with only emojis, without the files for another plugin', async () => {
+    const project = await open(files, 'Faces v3.0.zip');
+    const { emojis, rows, report, name } = project.analysis();
+    expect([rows, name]).toEqual([[], 'Faces v3.0']);
+    expect(emojis).toMatchObject([{ id: 'smile', typed: ':smile:', permission: 'faces.smile', chat: true }, { id: 'sad', typed: ':sad:' }]);
+    expect(found(report, 'missing')).toEqual([]);
+    expect(project.preview(1, 'glyph').kind).toBe('flat');
+    const out = build(project, rows, 'Faces');
+    expect(out.paths).toEqual(['README.txt', 'glyphs/faces.yml', 'pack/external_packs/Faces/assets/lab/textures/faces/sad.png', 'pack/external_packs/Faces/assets/lab/textures/faces/smile.png']);
+    expect(out.yaml('glyphs/faces.yml').smile).toEqual({ texture: 'lab:faces/smile.png', height: 10, ascent: 8, is_emoji: true, placeholders: [':smile:'], permission: 'faces.smile' });
+    expect(out.text('README.txt')).toMatch(/Type :smile: in chat[^]*faces\.smile/);
+    expect(out.text('README.txt')).not.toContain('/nacropacks give');
+  });
+  it('writes what the visitor changed', async () => {
+    const project = await open(files);
+    const [smile, sad] = project.analysis().emojis;
+    const { parts, report, first } = project.build([], 'Faces', [{ ...smile, keep: false }, { ...sad, typed: ':sad:, :( ', permission: '' }]);
+    expect(report.converted.glyphs).toBe(1);
+    expect(first).toEqual({ item: undefined, tooltip: undefined, menu: false, emoji: { typed: ':sad:', permission: '' } });
+    expect(new TextDecoder().decode(unzipSync(Uint8Array.from(parts.flatMap((part) => [...part])))['glyphs/faces.yml'])).toMatch(/^sad:[^]*- ?":sad:"\n[^]*:\([^]*permission: ""/);
+  });
+  it('reads the emojis of ItemsAdder and Oraxen', async () => {
+    const adder = await open(Object.fromEntries(Object.entries(files).filter(([path]) => path.includes('ItemsAdder'))));
+    expect(build(adder, [], 'x').yaml('glyphs/x.yml').smile).toEqual({ texture: 'faces:font/smile', height: 10, ascent: 9, placeholders: [':smile:'], is_emoji: true, tabcomplete: true });
+    const oraxen = await open({ 'Oraxen/glyphs/a.yml': "heart:\n  texture: a/heart\n  ascent: 8\n  height: 8\n  chat:\n    placeholders: ['<3']\n    permission: a.heart\n    tabcomplete: true\n", 'Oraxen/pack/textures/a/heart.png': png });
+    expect(build(oraxen, [], 'x').yaml('glyphs/x.yml').heart).toEqual({ texture: 'a/heart', ascent: 8, height: 8, placeholders: ['<3'], permission: 'a.heart', tabcomplete: true });
+  });
+});
+
+describe('an escape menu', () => {
+  const lang = (paths: { files: Record<string, Uint8Array> }, name: string) => JSON.parse(strFromU8(Object.entries(paths.files).find(([path]) => path.endsWith(`minecraft/lang/${name}.json`))![1]));
+  it('keeps the texts of a Nexo pack and puts its images in the font of the menu', async () => {
+    const project = await open({
+      'Nexo/glyphs/esc.yml': 'esc: { texture: lab:esc, ascent: 40, height: 200 }\nraw: { texture: lab:esc, ascent: 40, height: 200, char: "\uE123" }\nother: { texture: lab:esc, ascent: 8, height: 8 }\n',
+      'Nexo/pack/assets/lab/textures/esc.png': png,
+      'Nexo/pack/assets/minecraft/lang/global.json': { 'menu.game': '<shift:-90><glyph:esc>', 'gui.stats': '\uE123', 'menu.options': '<glyph:gone>' },
+    });
+    expect(found(project.analysis().report, 'missing')).toEqual([{ level: 'missing', text: 'The image gone is not in the pack', where: ['escape menu'] }]);
+    const out = build(project);
+    const glyphs = out.yaml('glyphs/my_pack.yml');
+    expect([glyphs.esc.font, glyphs.raw.font, glyphs.other.font]).toEqual(['minecraft:default', 'minecraft:default', undefined]);
+    expect(lang(out, 'global')['menu.game']).toBe('<shift:-90><glyph:esc>');
+    expect(out.text('README.txt')).toContain('Press Esc');
+  });
+  it('rewrites the texts of ItemsAdder', async () => {
+    const project = await open({
+      'contents/esc/configs/esc.yml': "info: { namespace: esc }\nfont_images:\n  esc_menu: { path: gui/esc.png, scale_ratio: 200, y_position: 40 }\nminecraft_lang_overwrite:\n  one:\n    entries:\n      menu.game: ':offset_-90::esc_menu:'\n      menu.returnToGame: '&aBack: now'\n      item.minecraft.stick: ':esc_menu:'\n    languages: [ ALL ]\n  two:\n    entries: { gui.stats: Zahlen }\n    languages: [ de_de ]\n",
+      'contents/esc/textures/gui/esc.png': png,
+    });
+    const out = build(project);
+    expect(lang(out, 'global')).toEqual({ 'menu.game': '<shift:-90><glyph:esc_menu>', 'menu.returnToGame': '§aBack: now' });
+    expect(lang(out, 'de_de')).toEqual({ 'gui.stats': 'Zahlen' });
+    expect(Object.values(out.yaml(out.paths.find((path) => path.startsWith('glyphs/'))!))).toEqual([{ texture: 'esc:gui/esc', height: 200, ascent: 40, font: 'minecraft:default' }]);
+    expect(found(out.report, 'check')).toHaveLength(1);
+  });
+  it('takes a plain resource pack, without making items of its pictures', async () => {
+    const project = await open({
+      'Esc/assets/minecraft/lang/en_us.json': { 'menu.game': '\uE000' }, 'Esc/assets/esc/textures/menu.png': png,
+      'Esc/assets/minecraft/font/default.json': { providers: [{ type: 'bitmap', file: 'esc:menu.png', ascent: 40, height: 200, chars: ['\uE000'] }] },
+    });
+    expect(project.analysis()).toMatchObject({ type: 'menus', rows: [], emojis: [], menu: true });
+    expect(build(project, [], 'Esc').paths).toEqual(['README.txt', ...['esc/textures/menu.png', 'minecraft/font/default.json', 'minecraft/lang/en_us.json'].map((path) => `pack/external_packs/Esc/assets/${path}`)]);
   });
 });
 

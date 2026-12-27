@@ -1,4 +1,4 @@
-import type { Analysis, Preview, Problem, Row, Shown } from './types';
+import type { Analysis, Emoji, Preview, Problem, Row, Shown } from './types';
 import type { Answer, Built, Request } from './worker';
 
 export class ConverterError extends Error {
@@ -34,6 +34,6 @@ export class Converter {
   }
   open(file: File) { return this.ask<Analysis>({ do: 'open', file }); }
   preview(key: number, shown: Shown) { return this.ask<Preview>({ do: 'preview', key, shown }); }
-  build(rows: Row[], name: string) { return this.ask<Built>({ do: 'build', rows, name }); }
+  build(rows: Row[], emojis: Emoji[], name: string) { return this.ask<Built>({ do: 'build', rows, emojis, name }); }
   close() { this.worker.terminate(); }
 }
