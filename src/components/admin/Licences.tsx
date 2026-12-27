@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { grantLicenceByHand, setLicenceStatus } from '@/app/admin/actions';
+import { clearLicenceFlags, grantLicenceByHand, setLicenceStatus } from '@/app/admin/actions';
 import type { LicenceStatus } from '@/lib/admin';
 
 type Product = { id: string; name: string; serverLimit: number };
@@ -59,8 +59,8 @@ const next: Record<LicenceStatus, { label: string; to: LicenceStatus; warn?: str
   revoked: [{ label: 'Restore', to: 'active' }],
 };
 
-/** Pauses, resumes or revokes one licence, with a second click for revoking. */
-export function LicenceStatusSwitch({ id, status }: { id: string; status: LicenceStatus }) {
+/** Pauses, resumes, clears abuse flags, or revokes one licence, with a second click for revoking. */
+export function LicenceStatusSwitch({ id, status, hasFlags = false }: { id: string; status: LicenceStatus; hasFlags?: boolean }) {
   const router = useRouter();
   const [asking, setAsking] = useState<LicenceStatus | null>(null);
   const [problem, setProblem] = useState<string>();
@@ -73,8 +73,25 @@ export function LicenceStatusSwitch({ id, status }: { id: string; status: Licenc
     if (!result.problem) router.refresh();
   });
 
+  const dismissFlags = (resume: boolean) => start(async () => {
+    const result = await clearLicenceFlags(id, resume).catch(() => ({ problem: 'That didn\'t work. Try again.' }));
+    setProblem(result.problem);
+    setAsking(null);
+    if (!result.problem) router.refresh();
+  });
+
   return (
     <div className="access">
+      {hasFlags && status === 'suspended' && (
+        <button type="button" className="button quiet small" disabled={busy} onClick={() => dismissFlags(true)}>
+          Resume &amp; clear flags
+        </button>
+      )}
+      {hasFlags && (
+        <button type="button" className="button quiet small" disabled={busy} onClick={() => dismissFlags(false)}>
+          Clear flags
+        </button>
+      )}
       {next[status].map((option) =>
         option.warn ? (
           asking === option.to ? (

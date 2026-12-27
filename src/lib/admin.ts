@@ -1,5 +1,6 @@
 // What the admin dashboard reads. Every page that calls these first calls requireAdmin().
 import { query } from './db';
+import type { AbuseFlag } from './licence-abuse';
 import type { FullProduct, Product } from './shop';
 
 export const PAGE = 25;
@@ -85,21 +86,71 @@ export type LicenceStatus = 'active' | 'suspended' | 'revoked';
 export type LicenceRow = {
   id: string; key: string; status: LicenceStatus; product: string; category: string; slug: string;
   username: string; email: string; userId: string; serverLimit: number; servers: number; byHand: boolean; created: Date;
+  flags: AbuseFlag[]; autoPaused: boolean; checks24h: number; distinctIps24h: number;
 };
 
-/** Licences for the admin dashboard, newest first, filterable by status, product or the holder's name/email. */
-export const licences = (filter: { status?: string; search?: string; page?: number } = {}) =>
-  query<LicenceRow>(
-    `select l.id::text, l.licence_key as key, l.status, p.name as product, p.category_id as category, p.slug,
-       u.username, u.email, u.id::text as "userId", l.server_limit as "serverLimit",
-       (select count(*)::int from licence_servers s where s.licence_id = l.id) as servers,
-       l.order_item_id is null as "byHand", l.created_at as created
-     from licences l join products p on p.id = l.product_id join users u on u.id = l.user_id
-     where ($1::text is null or l.status = $1)
-       and ($2::text is null or u.username ilike $2 or u.email ilike $2 or l.licence_key ilike $2)
-     order by l.created_at desc, l.id desc ${page(filter.page ?? 1)}`,
-    [filter.status ?? null, filter.search ? like(filter.search) : null],
-  );
+/** Licences for the admin dashboard, newest first, filterable by status ('flagged' or state) or holder/key. */
+export const licences = async (filter: { status?: string; search?: string; page?: number } = {}): Promise<LicenceRow[]> => {
+  const onlyFlagged = filter.status === 'flagged';
+  const statusParam = onlyFlagged ? null : (filter.status ?? null);
+  const searchParam = filter.search ? like(filter.search) : null;
+  const pageSql = page(filter.page ?? 1);
+
+  try {
+    return await query<LicenceRow>(
+      `select l.id::text, l.licence_key as key, l.status, p.name as product, p.category_id as category, p.slug,
+         u.username, u.email, u.id::text as "userId", l.server_limit as "serverLimit",
+         (select count(*)::int from licence_servers s where s.licence_id = l.id) as servers,
+         l.order_item_id is null as "byHand", l.created_at as created,
+         coalesce(l.abuse_flags, '[]'::jsonb) as flags,
+         l.auto_paused_at is not null as "autoPaused",
+         (select count(*)::int from licence_checks c where c.licence_id = l.id and c.created_at >= now() - interval '24 hours') as "checks24h",
+         (select count(distinct c.ip)::int from licence_checks c where c.licence_id = l.id and c.created_at >= now() - interval '24 hours') as "distinctIps24h"
+       from licences l join products p on p.id = l.product_id join users u on u.id = l.user_id
+       where ($1::text is null or l.status = $1)
+         and (not $3::boolean or jsonb_array_length(coalesce(l.abuse_flags, '[]'::jsonb)) > 0)
+         and ($2::text is null or u.username ilike $2 or u.email ilike $2 or l.licence_key ilike $2)
+       order by (jsonb_array_length(coalesce(l.abuse_flags, '[]'::jsonb)) > 0) desc, l.created_at desc, l.id desc ${pageSql}`,
+      [statusParam, searchParam, onlyFlagged],
+    );
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code !== '42P01' && code !== '42703') throw error;
+
+    // Fallback when 006_licence_abuse.sql has not been applied to the database yet: read check & flag logs from `activity`.
+    return query<LicenceRow>(
+      `with latest_clear as (
+         select subject, max(created_at) as cleared_at from activity
+         where action = 'admin.licence.flag_cleared' group by subject
+       ),
+       latest_flag as (
+         select distinct on (a.subject) a.subject,
+           coalesce(a.details->'flags', '[]'::jsonb) as flags,
+           coalesce((a.details->>'autoPaused')::boolean, false) as auto_paused
+         from activity a left join latest_clear lc on lc.subject = a.subject
+         where a.action = 'licence.flagged' and (lc.cleared_at is null or a.created_at > lc.cleared_at)
+         order by a.subject, a.created_at desc
+       )
+       select l.id::text, l.licence_key as key, l.status, p.name as product, p.category_id as category, p.slug,
+         u.username, u.email, u.id::text as "userId", l.server_limit as "serverLimit",
+         (select count(*)::int from licence_servers s where s.licence_id = l.id) as servers,
+         l.order_item_id is null as "byHand", l.created_at as created,
+         coalesce(lf.flags, '[]'::jsonb) as flags,
+         coalesce(lf.auto_paused, false) as "autoPaused",
+         (select count(*)::int from activity c where c.subject = 'licence:' || l.id::text and c.action = 'licence.check' and c.created_at >= now() - interval '24 hours') as "checks24h",
+         (select count(distinct c.details->>'ip')::int from activity c where c.subject = 'licence:' || l.id::text and c.action = 'licence.check' and c.created_at >= now() - interval '24 hours') as "distinctIps24h"
+       from licences l
+       join products p on p.id = l.product_id
+       join users u on u.id = l.user_id
+       left join latest_flag lf on lf.subject = 'licence:' || l.id::text
+       where ($1::text is null or l.status = $1)
+         and (not $3::boolean or jsonb_array_length(coalesce(lf.flags, '[]'::jsonb)) > 0)
+         and ($2::text is null or u.username ilike $2 or u.email ilike $2 or l.licence_key ilike $2)
+       order by (jsonb_array_length(coalesce(lf.flags, '[]'::jsonb)) > 0) desc, l.created_at desc, l.id desc ${pageSql}`,
+      [statusParam, searchParam, onlyFlagged],
+    );
+  }
+};
 
 /** Products a licence can be granted for: those that need one (a server limit) and aren't retired. */
 export const licenceProducts = () =>

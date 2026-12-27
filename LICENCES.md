@@ -21,7 +21,7 @@ customers manage them in the **Client area** instead of a separate portal.
 5. Pausing or revoking a licence at **/admin/licences** takes effect on the customer's next restart —
    it never cuts off a game that is already running.
 
-The check endpoint is **`POST /api/licence/check`** (`https://nacrostudios.com/api/licence/check`, pre-filled by default in **NacroPacks** `license.yml`).
+The check endpoint is **`POST /api/licence/check`** (`https://nacrostudios.com/api/licence/check`, hardcoded and TLS SPKI-pinned inside **NacroPacks**, so `plugins/NacroPacks/license.yml` contains only `license.key`). Every check is logged (`licence_checks`) and evaluated for 24h IP spread, IP/port slot churn, and simultaneous distant geolocations, surfacing flags and auto-pauses at **/admin/licences**.
 
 ## One-time setup
 

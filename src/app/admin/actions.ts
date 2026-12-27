@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/session';
 import { rowId } from '@/lib/admin';
 import { query, transaction } from '@/lib/db';
 import { grantLicence } from '@/lib/licence';
+import { clearLicenceAbuseFlags } from '@/lib/licence-abuse';
 import { type ByHand, giveTransfer, paidByHand, putAside } from '@/lib/payments';
 import { cleanProduct, type ProductForm } from '@/lib/product-form';
 
@@ -118,6 +119,14 @@ export async function setLicenceStatus(id: string, status: (typeof LICENCE_STATE
   await query('insert into activity (user_id, action, subject, details) values ($1, $2, $3, $4)',
     [admin.id, 'admin.licence.status', `licence:${id}`, JSON.stringify({ status })]);
   return {};
+}
+
+/** Clears abuse flags on a licence (and optionally resumes it if it was auto-paused). */
+export async function clearLicenceFlags(id: string, resume = false): Promise<{ problem?: string }> {
+  const admin = await requireAdmin();
+  if (!rowId(id)) return { problem: 'This licence no longer exists.' };
+  const ok = await clearLicenceAbuseFlags(id, admin.id, Boolean(resume));
+  return ok ? {} : { problem: 'This licence no longer exists.' };
 }
 
 /** Uses money that arrived for an order it did not match by itself. */

@@ -8,7 +8,13 @@ import { requireAdmin } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Licences' };
 
-const views = [{ label: 'All' }, { label: 'Active', value: 'active' }, { label: 'Paused', value: 'suspended' }, { label: 'Revoked', value: 'revoked' }];
+const views = [
+  { label: 'All' },
+  { label: 'Flagged', value: 'flagged' },
+  { label: 'Active', value: 'active' },
+  { label: 'Paused', value: 'suspended' },
+  { label: 'Revoked', value: 'revoked' },
+];
 const tone: Record<string, string> = { active: 'paid', suspended: 'pending', revoked: 'cancelled' };
 
 export default async function Licences({ searchParams }: { searchParams: Search }) {
@@ -30,23 +36,51 @@ export default async function Licences({ searchParams }: { searchParams: Search 
       <Filters path="/admin/licences" words={words} search="Key, username or email" groups={[{ name: 'status', label: 'Which licences', choices: views }]} />
       {rows.length ? (
         <table className="rows">
-          <thead><tr><th scope="col">Licence</th><th scope="col">Customer</th><th scope="col">Servers</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Licence</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Servers &amp; 24h checks</th>
+              <th scope="col">Created</th>
+              <th scope="col">Status &amp; abuse flags</th>
+            </tr>
+          </thead>
           <tbody>
-            {rows.slice(0, PAGE).map((licence) => (
-              <tr key={licence.id}>
-                <th scope="row">
-                  <code>{licence.key}</code>
-                  <small><Link href={`/products/${licence.category}/${licence.slug}`}>{licence.product}</Link>{licence.byHand ? ' · by hand' : ''}</small>
-                </th>
-                <td data-label="Customer">{licence.username}<small>{licence.email}</small></td>
-                <td data-label="Servers">{licence.servers} / {licence.serverLimit}</td>
-                <td data-label="Created"><When at={licence.created} /></td>
-                <td data-label="Status">
-                  <span className="tag" data-tone={tone[licence.status]}>{views.find((v) => v.value === licence.status)?.label}</span>
-                  <LicenceStatusSwitch id={licence.id} status={licence.status} />
-                </td>
-              </tr>
-            ))}
+            {rows.slice(0, PAGE).map((licence) => {
+              const hasFlags = Array.isArray(licence.flags) && licence.flags.length > 0;
+              return (
+                <tr key={licence.id}>
+                  <th scope="row">
+                    <code>{licence.key}</code>
+                    <small><Link href={`/products/${licence.category}/${licence.slug}`}>{licence.product}</Link>{licence.byHand ? ' · by hand' : ''}</small>
+                  </th>
+                  <td data-label="Customer">{licence.username}<small>{licence.email}</small></td>
+                  <td data-label="Servers">
+                    {licence.servers} / {licence.serverLimit}
+                    <small>{licence.checks24h} checks · {licence.distinctIps24h} IPs (24h)</small>
+                  </td>
+                  <td data-label="Created"><When at={licence.created} /></td>
+                  <td data-label="Status">
+                    <div className="status-badges">
+                      <span className="tag" data-tone={tone[licence.status]}>{views.find((v) => v.value === licence.status)?.label}</span>
+                      {hasFlags && (
+                        <span className="tag" data-tone="danger">
+                          {licence.autoPaused ? 'Auto-paused' : 'Flagged'}
+                        </span>
+                      )}
+                    </div>
+                    {hasFlags && (
+                      <ul className="abuse-flags">
+                        {licence.flags.map((flag) => (
+                          <li key={flag.kind}>{flag.summary}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <LicenceStatusSwitch id={licence.id} status={licence.status} hasFlags={hasFlags} />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       ) : <p className="empty">No licences match this.</p>}
