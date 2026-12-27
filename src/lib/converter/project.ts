@@ -4,12 +4,13 @@ import { onBack } from './back';
 import { readCraftEngine } from './craftengine';
 import { cleanId, guessMaterial, idProblems, isArmor, isTool, titled, validMaterial, withKind, wornFindings, wornOnBack, words } from './ids';
 import { itemsAdderAsset, readItemsAdder } from './itemsadder';
-import { type ConfigFile, type Configs, convert, formatOf, sortConfigs, unknownOptions } from './nexo';
+import { hasMenu, menuImages, readyMenus } from './menus';
+import { type ConfigFile, type Configs, convert, formatOf, hasGlyphs, sortConfigs, unknownOptions } from './nexo';
 import { oraxenAsset, readOraxen } from './oraxen';
 import { readme } from './readme';
-import { fullName, Resources } from './resources';
+import { fullName, Resources, tooltipParts } from './resources';
 import { onFloor, standing } from './stand';
-import { type Analysis, type Box, type Display, type Finding, Findings, type Kind, PackError, type PackType, type Preview, type Report, type Row, type Shown } from './types';
+import { type Analysis, type Box, type Display, type Emoji, type Finding, Findings, type First, type Kind, PackError, type PackType, type Preview, type Report, type Row, type Shown } from './types';
 import { vanilla } from './vanilla';
 import { type Data, isData, readYaml, writeYaml } from './yaml';
 import { writeZip, type ZipFile } from './zip';
@@ -47,9 +48,17 @@ function withWorn(row: Row, off?: Set<string>): Row {
 const nameKey = (item: Data) => typeof item.itemname !== 'string' && typeof item.customname === 'string' ? 'customname' : 'itemname';
 const furniture = (id: string, properties?: Data): Data => ({ ...properties && { properties }, hitbox: { barriers: ['0,0,0'] }, drop: { silktouch: false, loots: [{ nacro_item: id }] } });
 
-const plugins: Record<PackType, string> = { nexo: 'Nexo', oraxen: 'Oraxen', craftengine: 'CraftEngine', itemsadder: 'ItemsAdder', models: '' };
+const plugins: Record<PackType, string> = { nexo: 'Nexo', oraxen: 'Oraxen', craftengine: 'CraftEngine', itemsadder: 'ItemsAdder', models: '', tooltips: '', menus: '' };
 /** Folders and files whose name says nothing about the pack. */
-const common = /^(nexo|oraxen|nacropacks|itemsadder|craftengine|configs|pack|packs|resource ?_?packs?|resources|configuration|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i;
+const common = /^(plugins?|files|nexo|oraxen|nacropacks|itemsadder|craftengine|configs|pack|packs|resource ?_?packs?|resources|configuration|contents?|items|recipes|glyphs|external_packs|download.*|overlay.*|\d[\d._]*)$/i;
+
+/** The folder of a plugin that a path is in. */
+const pluginOf = (path: string) => path.toLowerCase().split('/').find((part) => /^(nexo|oraxen|craftengine|itemsadder)$/.test(part));
+const emojiOf = ([id, glyph]: [string, Data], key: number): Emoji => {
+  const typed = [glyph.placeholders, glyph.placeholder].map(strings).find((list) => list.length) ?? [];
+  const permission = typeof glyph.permission === 'string' ? glyph.permission : undefined;
+  return { key, id, typed: typed.join(', '), chat: glyph.is_emoji === true || typed.length > 0, permission, before: permission, keep: true };
+};
 
 /** What a row was made from. */
 type Source = { row: Row; item?: Data; model?: string; texture?: string };
@@ -102,6 +111,7 @@ export class Project {
         const mine = (file: ConfigFile) => formats.get(file) === type || !formats.get(file) && type !== 'itemsadder';
         if (has(type)) return { type, files: files.filter(mine), others: files.filter((file) => formats.get(file) && !mine(file)) };
       }
+      if (files.some(hasGlyphs)) return { type: 'nexo' as const, files, others: [] };
       return entries.some(({ path }) => assetPath(path)) ? { type: 'models' as const, files: [], others: [] } : undefined;
     };
     let found = recognise();
@@ -112,11 +122,13 @@ export class Project {
     for (const { path } of found.others) findings.add('skipped', `Configs for another plugin. The ${plugins[found.type]} ones were used`, path);
 
     // The assets closest to the configs come first, then the ones that are least deep.
+    const home = found.files.find((file) => formatOf(file) === found.type)?.path ?? '';
+    // A pack for several plugins holds its files once for each of them, in the folder of that plugin.
+    const own = pluginOf(home) === found.type && entries.some(({ path }) => assetPath(path) && pluginOf(path) === found.type) ? found.type : undefined;
     const places = new Map<string, { entry: Entry; path: string }[]>();
     for (const entry of entries) {
       const asset = assetPath(entry.path);
-      // A pack for several plugins holds its files more than once.
-      if (!asset || found.type !== 'oraxen' && found.type !== 'models' && oraxenAsset(entry.path)) {
+      if (!asset || own && (pluginOf(entry.path) ?? own) !== own || found.type !== 'oraxen' && found.type !== 'models' && oraxenAsset(entry.path)) {
         if (!isYaml(entry.path)) findings.add('skipped', 'Not needed on the server, so left out', entry.path);
         continue;
       }
@@ -124,7 +136,6 @@ export class Project {
       if (list) list.push({ entry, path: asset.after });
       else places.set(asset.before, [{ entry, path: asset.after }]);
     }
-    const home = found.files.find((file) => formatOf(file) === found.type)?.path ?? '';
     const order = [...places.keys()].sort((a, b) => shared(b, home) - shared(a, home) || a.split('/').length - b.split('/').length || a.localeCompare(b));
     const resources = new Resources(findings);
     for (const place of order) resources.add(places.get(place)!);
@@ -136,16 +147,23 @@ export class Project {
     const itemsAdder = found.type === 'itemsadder' ? readItemsAdder(found.files, resources, findings) : undefined;
     const configs = itemsAdder ?? (found.type === 'craftengine' ? readCraftEngine(found.files, resources, findings)
       : found.type === 'oraxen' ? readOraxen(sortConfigs(found.files, findings), resources, findings) : sortConfigs(found.files, findings));
+    readyMenus(resources, configs.glyphs, findings);
     const sources = found.type === 'models' ? modelRows(resources, findings) : nexoRows(configs, resources, findings);
     if (found.type !== 'nexo' && found.type !== 'models') for (const source of sources) source.row = withWorn(source.row, itemsAdder?.off);
-    if (!sources.length && !configs.glyphs.length && !configs.recipes.size) throw new PackError('unsupported');
-    return new Project(found.type, name, resources, configs, sources, findings.list());
+    const menus = !sources.length && !configs.glyphs.length && !configs.recipes.size;
+    if (menus && !hasMenu(resources)) throw new PackError('unsupported');
+    const tooltips = resources.tooltips();
+    for (const { row } of sources) if (row.tooltip && !row.tooltip.startsWith('minecraft:') && !tooltips.includes(row.tooltip)) findings.add('missing', `The tooltip ${row.tooltip} is not in the pack`, `item ${row.id}`);
+    for (const style of tooltips) for (const part of tooltipParts(style)) if (!resources.hasTexture(part)) findings.add('missing', `The texture ${part} is not in the pack`, `tooltip ${style}`);
+    return new Project(menus ? 'menus' : sources.length && sources.every(({ row }) => row.bare) ? 'tooltips' : found.type, name, resources, configs, sources, findings.list());
   }
 
-  private summary(rows: Row[]) {
+  private emojis() { return this.configs.glyphs.map(emojiOf); }
+
+  private summary(rows: Row[], emojis: Emoji[]) {
     const count = (extension: RegExp) => [...this.resources.files.keys()].filter((path) => extension.test(path)).length;
     return {
-      items: rows.filter(({ keep }) => keep).length, glyphs: this.configs.glyphs.length,
+      items: rows.filter(({ keep }) => keep).length, glyphs: emojis.filter(({ keep }) => keep).length,
       recipes: [...this.configs.recipes.values()].reduce((sum, list) => sum + list.length, 0),
       models: count(/\/models\/.+\.json$/i), textures: count(/\/textures\/.+\.(png|gif)$/i),
     };
@@ -153,14 +171,20 @@ export class Project {
 
   analysis(): Analysis {
     const rows = this.sources.map(({ row }) => row);
-    return { type: this.type, name: this.name, rows, materials: vanilla.materials, report: { converted: this.summary(rows), findings: this.findings } };
+    const emojis = this.emojis();
+    return { type: this.type, name: this.name, rows, emojis, materials: vanilla.materials, tooltips: this.resources.tooltips(), menu: hasMenu(this.resources), report: { converted: this.summary(rows, emojis), findings: this.findings } };
   }
 
   /** What an item looks like. */
   preview(key: number, shown: Shown = 'item'): Preview {
     try {
+      if (shown === 'glyph') {
+        const { texture } = this.configs.glyphs[key][1];
+        return typeof texture === 'string' ? this.resources.preview({ parent: 'item/generated', textures: { layer0: fullName(texture, '.png') } }) : { kind: 'none' };
+      }
       if (shown === 'placed') return this.placed(this.sources[key]);
-      const back = shown === 'item' ? 0 : shown;
+      if (typeof shown === 'string' && shown.startsWith('tooltip:')) return this.resources.tooltip(shown.slice(8));
+      const back = typeof shown === 'number' ? shown : 0;
       const model = modelOf(this.sources[key], this.resources);
       const preview = this.resources.preview(model);
       const boxes = back ? solid(preview) : undefined;
@@ -189,7 +213,7 @@ export class Project {
   }
 
   /** Writes the download. `rows` is the table as the visitor left it. */
-  build(rows: Row[], packName: string): { parts: Uint8Array<ArrayBuffer>[]; fileName: string; report: Report; first: string } {
+  build(rows: Row[], packName: string, emojis: Emoji[] = this.emojis()): { parts: Uint8Array<ArrayBuffer>[]; fileName: string; report: Report; first: First } {
     if (idProblems(rows).size || rows.some((row) => row.keep && !validMaterial(row))) throw new Error('The table still has mistakes');
     const findings = new Findings();
     const kept = rows.filter(({ keep }) => keep);
@@ -227,15 +251,28 @@ export class Project {
       text(`pack/external_packs/${folder}/assets/${slug}/models/worn/${row.id}.json`, JSON.stringify({ ...model, display: { head: this.back(source, solid(preview) ?? [], preview, row.size ?? 1) } }, null, 2));
       return `${slug}:worn/${row.id}`;
     };
-    text(`items/${slug}.yml`, writeYaml(kept.map((row) => [row.id, wearable(row, this.item(row, convert(this.sources[row.key].item, how(row.id)) as Data | undefined), worn)])));
-    if (this.configs.glyphs.length) text(`glyphs/${slug}.yml`, writeYaml(unique(this.configs.glyphs, 'glyph', findings)));
+    if (kept.length) text(`items/${slug}.yml`, writeYaml(kept.map((row) => [row.id, withTooltip(row, this.sources[row.key].row, wearable(row, this.item(row, convert(this.sources[row.key].item, how(row.id)) as Data | undefined), worn))])));
+    const inMenu = menuImages(this.resources, this.configs.glyphs);
+    for (const { id, keep } of emojis) {
+      if (keep) continue;
+      findings.add('skipped', 'Emojis and images you left out', id);
+      if (inMenu.has(id)) findings.add('missing', `The image ${id} was left out, but it is still used`, 'escape menu');
+    }
+    const glyphs = unique(emojis.filter(({ keep }) => keep).map((emoji): [string, Data] => [emoji.id, withTyped(emoji, emojiOf(this.configs.glyphs[emoji.key], emoji.key), this.configs.glyphs[emoji.key][1])]), 'glyph', findings);
+    if (glyphs.length) text(`glyphs/${slug}.yml`, writeYaml(glyphs));
     for (const [type, recipes] of this.configs.recipes) {
       text(`recipes/${type}/${slug}.yml`, writeYaml(unique(recipes, `${type} recipe`, findings).map(([id, recipe]) => [id, convert(recipe, how(`${type} recipe ${id}`))])));
     }
     for (const [path, entry] of this.resources.files) files.push({ path: `pack/external_packs/${folder}/${path}`, read: entry.read });
 
-    const report: Report = { converted: this.summary(rows), findings: [...findings.list(), ...wornFindings(rows)] };
-    const first = (kept.find(({ kind }) => kind !== 'template') ?? kept[0])?.id ?? '';
+    const report: Report = { converted: this.summary(rows, emojis), findings: [...findings.list(), ...wornFindings(rows)] };
+    const emoji = emojis.find(({ keep, chat, typed }) => keep && chat && split(typed).length);
+    const first: First = {
+      menu: hasMenu(this.resources),
+      item: (kept.find(({ kind }) => kind !== 'template') ?? kept[0])?.id, tooltip: this.resources.tooltips()[0],
+      // NacroPacks gives an emoji without a permission this one.
+      emoji: emoji && { typed: split(emoji.typed)[0], permission: emoji.permission ?? `nacropacks.glyphs.${emoji.id}` },
+    };
     text('README.txt', readme(folder, first, report));
     return { parts: writeZip(files), fileName: `${folder}-for-NacroPacks.zip`, report, first };
   }
@@ -243,6 +280,7 @@ export class Project {
   /** The config of one item. What the visitor did not touch stays as it was in the pack. */
   private item(row: Row, converted?: Data): Data {
     const { row: before, model, texture } = this.sources[row.key];
+    if (row.bare) return { itemname: row.name, material: row.material };
     if (!converted) {
       const item: Data = {
         itemname: row.name, material: row.material,
@@ -299,6 +337,30 @@ function wearable(row: Row, item: Data, worn: (row: Row) => string): Data {
   return { ...item, Pack: { model: worn(row), ...Object.fromEntries(pack) }, Components: { ...components, equippable: { slot: 'HEAD' } } };
 }
 
+/** Writes the tooltip that the visitor chose. */
+function withTooltip(row: Row, before: Row, item: Data): Data {
+  if (row.tooltip === before.tooltip && !row.bare) return item;
+  const components = isData(item.Components) ? { ...item.Components } : {};
+  delete components.tooltip_style;
+  if (row.tooltip) components.tooltip_style = row.tooltip;
+  const changed: Data = { ...item, Components: components };
+  if (!Object.keys(components).length) delete changed.Components;
+  return changed;
+}
+
+const split = (typed: string) => typed.split(',').map((text) => text.trim()).filter(Boolean);
+/** Writes what the visitor changed about an emoji. */
+function withTyped(emoji: Emoji, before: Emoji, glyph: Data): Data {
+  const changed = { ...glyph };
+  if (emoji.typed !== before.typed) {
+    delete changed.placeholder;
+    delete changed.placeholders;
+    if (split(emoji.typed).length) changed.placeholders = split(emoji.typed);
+  }
+  if (emoji.permission !== before.permission) changed.permission = emoji.permission;
+  return changed;
+}
+
 /** The shape of an item as boxes. A flat one becomes a thin plate. */
 function solid(preview: Preview): Box[] | undefined {
   if (preview.kind === 'model') return preview.boxes;
@@ -346,13 +408,20 @@ function modelRows(resources: Resources, findings: Findings): Source[] {
   });
   if (!models.length) {
     // Only pictures: each one becomes a flat item, apart from the ones that are for something else.
-    for (const { name } of textures) if (!/:(.*\/)?(gui|font|entity|environment|misc|painting|particle|colormap|map|mob_effect|models|trims|effect)\//.test(name)) add(name, { texture: name });
+    const inFonts = resources.inFonts();
+    for (const { name } of textures) if (!inFonts.has(name) && !/:(.*\/)?(gui|font|entity|environment|misc|painting|particle|colormap|map|mob_effect|models|trims|effect)\//.test(name)) add(name, { texture: name });
   } else {
     const used = new Set(models.flatMap(({ model }) => [...resources.resolve(model).textures.values()].map((name) => fullName(name))));
     for (const { row } of sources) if (row.elytra) used.add(row.elytra);
-    for (const { path, name } of textures) if (!used.has(name)) findings.add('skipped', 'Textures that no model uses. They are in the download, but are not items', path);
+    for (const { path, name } of textures) if (!used.has(name) && !/:gui\/sprites\/tooltip\//.test(name)) findings.add('skipped', 'Textures that no model uses. They are in the download, but are not items', path);
   }
-  if (!sources.length) throw new PackError('unsupported');
+  if (!sources.length) {
+    // A pack with only tooltips has no items, so each tooltip gets one to try it on.
+    for (const tooltip of resources.tooltips()) {
+      const row = add(tooltip, {});
+      Object.assign(row, { kind: 'tool', material: 'NETHERITE_SWORD', tooltip, bare: true, elytra: undefined, notes: ['An item to try the tooltip on. You can give it any base item'] });
+    }
+  }
   return sources;
 }
 
@@ -398,6 +467,8 @@ function nexoRows(configs: Configs, resources: Resources, findings: Findings): S
     if (unknown.length) row.notes.push(`Check ${unknown.join(', ')}`);
     const model = typeof pack.model === 'string' ? resources.model(pack.model) : undefined;
     if (model) row.hiddenOnHead = resources.hiddenOnHead(model);
+    const style = isData(item.Components) ? item.Components.tooltip_style : undefined;
+    if (typeof style === 'string') row.tooltip = fullName(style);
     if (!isData(item.CustomArmor)) row.elytra = elytraFor(id, elytras);
     return { row, item };
   });

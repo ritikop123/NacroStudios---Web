@@ -2,6 +2,7 @@
 // what is left over is reported.
 import { headMiddle, headScale } from './back';
 import { cleanId } from './ids';
+import { overwriteTexts } from './menus';
 import type { ConfigFile, Configs } from './nexo';
 import { at, copy, left, merge, miniMessage, round, some, take, takeNumber, takeText, texts } from './options';
 import type { Resources } from './resources';
@@ -31,6 +32,7 @@ export function readItemsAdder(files: ConfigFile[], resources: Resources, findin
   const armors = new Map<string, Data>();
   const words = new Map<string, string>();
   const recipes: { space: string; type: string; id: string; recipe: Data }[] = [];
+  const overwrites: unknown[] = [];
   const images: { space: string; id: string; image: Data }[] = [];
   const section = (value: unknown) => isData(value) ? Object.entries(value).filter((entry): entry is [string, Data] => isData(entry[1])) : [];
 
@@ -42,6 +44,7 @@ export function readItemsAdder(files: ConfigFile[], resources: Resources, findin
       if (name === 'items') for (const [id, data] of section(value)) items.push({ space, id, name: id, data: copy(data) as Data, off: false });
       else if (name === 'armors_rendering' || name === 'legacy_armor_renderings' || name === 'equipments') for (const [id, armor] of section(value)) armors.set(`${space}:${id}`, copy(armor) as Data);
       else if (name === 'font_images') for (const [id, image] of section(value)) images.push({ space, id, image: copy(image) as Data });
+      else if (name === 'minecraft_lang_overwrite') overwrites.push(value);
       else if (name === 'recipes') for (const [type, list] of section(value)) for (const [id, recipe] of section(list)) recipes.push({ space, type, id, recipe: copy(recipe) as Data });
       else if (name === 'dictionary' && isData(value)) for (const [key, word] of Object.entries(value)) words.set(key, String(word));
       else findings.add('skipped', 'Parts of ItemsAdder that NacroPacks has no place for', `${name} in ${path}`);
@@ -217,8 +220,15 @@ export function readItemsAdder(files: ConfigFile[], resources: Resources, findin
     const texture = (path.includes(':') ? path : `${space}:${path}`).replace(/\.png$/i, '');
     const height = takeNumber(image, 'scale_ratio') ?? resources.textureHeight(texture) ?? 8;
     const char = takeText(image, 'symbol');
-    configs.glyphs.push([id, { texture, height, ascent: Math.min(height, takeNumber(image, 'y_position') ?? 8), ...char ? { char } : {} }]);
+    const [listed, suggested, permission] = [take(image, 'show_in_gui'), take(image, 'suggest_in_command'), takeText(image, 'permission')];
+    configs.glyphs.push([id, some({
+      texture, height, ascent: Math.min(height, takeNumber(image, 'y_position') ?? 8), char,
+      // An image can be typed by its name. Large ones are for menus, so those are no emoji unless the pack says so.
+      ...(listed === true || listed !== false && height <= 16) && { placeholders: [`:${id}:`], is_emoji: true },
+      tabcomplete: suggested === true || undefined, permission,
+    })!]);
   }
+  for (const value of overwrites) overwriteTexts(value, new Set(images.map(({ id }) => id)), resources, findings);
   for (const { space, type, id, recipe } of recipes) readRecipe(type, id, recipe, (text) => reference(text, space), configs, findings);
   return configs;
 }

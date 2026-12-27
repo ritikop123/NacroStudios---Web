@@ -37,8 +37,8 @@ export function PreviewDialog({ name, preview, onClose }: { name: string; previe
     let gone = false;
     let stop: (() => void) | undefined;
     import('./render').then(async ({ show, thumbnail }) => {
-      if (preview.kind === 'flat') {
-        const picture = await thumbnail(preview);
+      if (preview.kind === 'flat' || preview.kind === 'tooltip') {
+        const picture = await thumbnail(preview, name);
         if (!gone) setSrc(picture);
       } else if (preview.kind === 'model' && canvas.current && !gone) {
         stop = await show(preview, canvas.current);
@@ -46,7 +46,7 @@ export function PreviewDialog({ name, preview, onClose }: { name: string; previe
       }
     }).catch(() => {});
     return () => { gone = true; stop?.(); };
-  }, [preview]);
+  }, [preview, name]);
   return (
     <dialog ref={dialog} className="closer" aria-label={name} data-lenis-prevent onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div>
@@ -55,7 +55,8 @@ export function PreviewDialog({ name, preview, onClose }: { name: string; previe
         {preview.kind === 'model'
           ? <><canvas ref={canvas} aria-label={`3D model of ${name}`} role="img" /><p>{preview.worn && 'This is how it sits on a player. '}{preview.stands && 'This is how it stands next to a player. '}Drag to turn it, scroll or pinch to zoom.</p></>
           // eslint-disable-next-line @next/next/no-img-element -- drawn in the browser a moment ago
-          : src && <img src={src} alt={name} />}
+          : src && <img src={src} alt={name} data-tooltip={preview.kind === 'tooltip'} />}
+        {preview.kind === 'tooltip' && <p>This is how it looks around a name and two lines of lore.</p>}
       </div>
     </dialog>
   );

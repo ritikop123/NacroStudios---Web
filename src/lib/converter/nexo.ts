@@ -21,8 +21,9 @@ export function formatOf(file: ConfigFile): Format | undefined {
   if (isData(value.info) && typeof value.info.namespace === 'string') return 'itemsadder';
   if (isCraftEngine(file)) return 'craftengine';
   if (hasKey(value, 'oraxen_item')) return 'oraxen';
-  const items = entries.map(([, item]) => item).filter(isData).filter((item) => isData(item.Pack) || isData(item.Mechanics));
-  if (!items.length) return undefined;
+  const items = entries.map(([, item]) => item).filter(isData).filter((item) => isData(item.Pack) || isData(item.Mechanics) || isData(item.Components));
+  // Emojis look the same for both plugins, so there only the folder tells.
+  if (!items.length) return hasGlyphs(file) ? /(^|\/)oraxen\//i.test(path) ? 'oraxen' : /(^|\/)nexo\//i.test(path) ? 'nexo' : undefined : undefined;
   // Oraxen writes its items the same way, with a few options of its own.
   const oraxen = /(^|\/)oraxen(\/|$)/i.test(path) || items.some((item) => 'displayname' in item || (isData(item.Pack) && 'generate_model' in item.Pack));
   return oraxen ? 'oraxen' : 'nexo';
@@ -32,6 +33,8 @@ const folder = (path: string, name: string) => new RegExp(`(^|/)${name}(/|\\.ya?
 const isRecipe = (entry: Data) => 'result' in entry && ['ingredients', 'input', 'shape', 'base', 'ingredient', 'addition'].some((key) => key in entry);
 const isItem = (entry: Data) => ['Pack', 'Mechanics', 'Components', 'material', 'itemname', 'displayname', 'template'].some((key) => key in entry);
 const isGlyph = (entry: Data) => 'texture' in entry && ['ascent', 'height', 'char', 'rows'].some((key) => key in entry);
+
+export const hasGlyphs = ({ entries }: ConfigFile) => entries.some(([, entry]) => isData(entry) && isGlyph(entry));
 
 function recipeType(path: string, entry: Data) {
   const named = recipeTypes.find((type) => folder(path, type));

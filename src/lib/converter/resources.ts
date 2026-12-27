@@ -1,6 +1,6 @@
 // The models and textures of a pack: which files there are, what each model needs, and what it looks like.
 import type { Entry } from './archive';
-import { type Box, type Display, type Face, Findings, type Picture, type Preview, type Side, type Vec } from './types';
+import { type Box, type Display, type Face, Findings, type Picture, type Preview, type Side, type Slices, type Vec } from './types';
 import { vanilla } from './vanilla';
 import { type Data, isData } from './yaml';
 
@@ -33,7 +33,10 @@ export function fullName(name: string, extension = '') {
   return plain.includes(':') ? plain : `minecraft:${plain}`;
 }
 const own = (name: string) => name.startsWith('minecraft:') ? name.slice(10) : undefined;
-const file = (name: string, folder: string, extension: string) => `assets/${name.replace(':', `/${folder}/`)}${extension}`;
+export const file = (name: string, folder: string, extension: string) => `assets/${name.replace(':', `/${folder}/`)}${extension}`;
+
+/** The two textures of a tooltip. */
+export const tooltipParts = (style: string) => ['background', 'frame'].map((part) => `${style.replace(':', ':gui/sprites/tooltip/')}_${part}`);
 
 export type Resolved = { chain: Data[]; textures: Map<string, string>; root: string; missingParent?: string };
 
@@ -58,9 +61,12 @@ export class Resources {
   /** Adds a model that the config describes, unless the pack has it as a file. */
   make(name: string, model: Data) {
     const path = file(fullName(name, '.json'), 'models', '.json');
-    if (this.files.has(path)) return;
-    const bytes = new TextEncoder().encode(JSON.stringify(model, null, 2)) as Uint8Array<ArrayBuffer>;
+    if (!this.files.has(path)) this.write(path, model);
+  }
+  write(path: string, content: Data) {
+    const bytes = new TextEncoder().encode(JSON.stringify(content, null, 2)) as Uint8Array<ArrayBuffer>;
     this.files.set(path, { path, size: bytes.length, read: () => bytes });
+    this.parsed.delete(path);
   }
 
   hasTexture(name: string) {
@@ -88,7 +94,7 @@ export class Resources {
     return found;
   }
 
-  private json(path: string): Data | undefined {
+  json(path: string): Data | undefined {
     if (this.parsed.has(path)) return this.parsed.get(path);
     const entry = this.files.get(path);
     let data: Data | undefined;
@@ -177,6 +183,38 @@ export class Resources {
       const [, space, name] = path.match(/^assets\/([^/]+)\/textures\/(entity\/equipment\/wings\/.+)\.png$/) ?? [];
       return space ? [`${space}:${name}`] : [];
     });
+  }
+
+  /** The textures that a font uses, such as the picture of a menu. */
+  inFonts() {
+    return new Set([...this.files.keys()].filter((path) => /^assets\/[^/]+\/font\/.+\.json$/.test(path)).flatMap((path) => {
+      const providers = this.json(path)?.providers;
+      return (Array.isArray(providers) ? providers : []).flatMap((provider) => isData(provider) && typeof provider.file === 'string' ? fullName(provider.file, '.png') : []);
+    }));
+  }
+
+  /** The tooltips that an item can have, by their name for `tooltip_style`. */
+  tooltips() {
+    return [...new Set([...this.files.keys()].flatMap((path) => {
+      const [, space, name] = path.match(/^assets\/([^/]+)\/textures\/gui\/sprites\/tooltip\/(.+)_(?:background|frame)\.png$/) ?? [];
+      return space ? [`${space}:${name}`] : [];
+    }))].sort();
+  }
+  tooltip(style: string): Preview {
+    const layers = tooltipParts(style).flatMap((name) => {
+      const picture = this.picture(name);
+      return picture ? [{ picture, slices: this.slices(name) }] : [];
+    });
+    return layers.length ? { kind: 'tooltip', textures: layers.map(({ picture }) => picture), slices: layers.map(({ slices }) => slices) } : { kind: 'none' };
+  }
+  private slices(name: string): Slices | undefined {
+    const meta = this.json(`${file(name, 'textures', '.png')}.mcmeta`);
+    const scaling = isData(meta?.gui) ? meta.gui.scaling : undefined;
+    if (!isData(scaling) || scaling.type !== 'nine_slice') return undefined;
+    const { border } = scaling;
+    const [width, height] = [number(scaling.width), number(scaling.height)];
+    const sides = (isData(border) ? [border.left, border.top, border.right, border.bottom] : [border, border, border, border]).map((side) => Math.max(0, number(side))) as Slices['border'];
+    return width > sides[0] + sides[2] && height > sides[1] + sides[3] ? { width, height, border: sides } : undefined;
   }
 
   preview(model: Data): Preview {
