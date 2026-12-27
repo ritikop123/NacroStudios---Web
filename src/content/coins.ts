@@ -52,6 +52,10 @@ export const checkout = {
   busy: 'One moment…',
   none: 'We can’t take payments right now. Please come back later.',
   note: 'We add a few cents or less to the price. That gives your order an amount of its own, which is how we recognise your payment.',
+  slotTitle: 'Add a server',
+  slotPay: 'Continue to payment',
+  slotItem: 'Extra server slot',
+  slotAbout: (product: string, servers: number) => `One more server for your ${product} licence. It will cover ${servers} servers in all.`,
 };
 
 export const payProblems = {
@@ -61,6 +65,9 @@ export const payProblems = {
   rate: 'We couldn’t get the current price of this coin. Try again in a moment, or pay with USDT.',
   settled: 'This order no longer needs a payment. Reload the page.',
   txid: 'Paste the whole transaction ID, or its link from the block explorer.',
+  owned: 'You already own this. Add a server to your licence from its product page instead.',
+  notOwned: 'You need to own this plugin before adding a server to it.',
+  maxSlots: 'This licence already has the most servers it can have.',
   failed: 'Something went wrong on our side. Try again in a moment.',
 };
 export type PayProblem = keyof typeof payProblems;

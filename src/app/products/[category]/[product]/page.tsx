@@ -12,6 +12,7 @@ import type { Photo as Source } from '@/content/blocks';
 import { updates } from '@/content/files';
 import { categories, freeLabel } from '@/content/products';
 import { price } from '@/lib/money';
+import { EXTRA_SLOT_CENTS, MAX_SERVERS, slotStatusForProduct } from '@/lib/licence';
 import { mayDownload, releasesOf } from '@/lib/releases';
 import { getUser } from '@/lib/session';
 import { listed, productAt } from '@/lib/shop';
@@ -47,7 +48,9 @@ export default async function ProductPage({ params }: Props) {
   const [all, releases, user] = await Promise.all([listed(category.id), releasesOf(product.id), getUser()]);
   const others = all.filter(({ id }) => id !== product.id);
   const latest = releases.at(0);
-  const theirs = Boolean(latest && user && await mayDownload(user, product.id));
+  const canDownload = Boolean(latest && user && await mayDownload(user, product.id));
+  // The account's licence for this plugin, when they own one — lets an owner add servers instead of buying again.
+  const owned = user ? await slotStatusForProduct(user.id, product.id) : null;
   const free = product.cents === 0;
   const about: [string, string][] = [
     ...(product.works ? [['Works on', product.works] as [string, string]] : []),
@@ -74,8 +77,12 @@ export default async function ProductPage({ params }: Props) {
         <div className="wrap">
           <aside className="deal" aria-label={`Buy ${product.name}`}>
             <strong>{price(product.cents, product.currency)}</strong>
-            {theirs && latest && <Download release={latest.id} label={`${updates.download} ${latest.version}`} />}
-            {!(theirs && free) && <Link className={theirs ? 'button quiet' : 'button'} href={`/checkout/${category.id}/${product.slug}`} prefetch={false}>{free ? freeLabel : theirs ? 'Buy another' : category.buy}</Link>}
+            {canDownload && latest && <Download release={latest.id} label={`${updates.download} ${latest.version}`} />}
+            {owned
+              ? owned.canAdd
+                ? <Link className="button quiet" href={`/checkout/slot/${owned.licenceId}`} prefetch={false}>Add a server — {price(EXTRA_SLOT_CENTS, 'USD')}</Link>
+                : <p className="deal-note">Your licence has the most servers ({MAX_SERVERS}).</p>
+              : !canDownload && <Link className="button" href={`/checkout/${category.id}/${product.slug}`} prefetch={false}>{free ? freeLabel : category.buy}</Link>}
             <dl>
               {about.map(([name, value], i) => <div key={i}><dt>{name}</dt><dd>{value}</dd></div>)}
             </dl>

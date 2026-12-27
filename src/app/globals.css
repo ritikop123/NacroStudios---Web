@@ -183,6 +183,7 @@ body:has(.area, .admin) .navbar::before { content: ''; position: absolute; inset
 .deal dl { display: grid; gap: 10px; margin: 0; }
 .deal dl div { display: flex; justify-content: space-between; gap: 16px; }
 .deal dt { color: var(--soft); }
+.deal-note { margin: 4px 0 0; font-size: 15px; color: var(--soft); }
 .deal dd { margin: 0; font-weight: 600; text-align: right; }
 .blocks { grid-column: 1; grid-row: 1; display: grid; gap: 18px; font-size: 18px; }
 .blocks h2 { margin-top: 38px; font-size: clamp(28px, 2.6vw, 38px); }
