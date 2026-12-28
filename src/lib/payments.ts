@@ -122,11 +122,15 @@ export async function markPaid(run: Query, orderId: string, provider: string, re
 
 // Looking for the money -------------------------------------------------------------
 
-type Work = { coin: string; addresses: string[]; since: Date };
+type Work = { coin: string; addresses: string[]; since: Date; claimed: string[] };
 
-/** The coins somebody still has to pay in, with where and since when to look. */
+/** The coins somebody still has to pay in, with where and since when to look, and a few of the transactions customers gave us. */
 const work = () => query<Work>(
-  `select coin, array_agg(distinct address) as addresses, min(created_at) as since from (
+  `select coin, array_agg(distinct address) as addresses, min(created_at) as since, array(
+     select c.claimed from crypto_payments c join orders o on o.id = c.order_id and o.status = 'pending'
+     where ${plain('c.claimed')} ~ '^[0-9a-f]{64}$' and exists (select from crypto_payments p where p.order_id = c.order_id and p.coin = waiting.coin and p.open)
+     order by random() limit 5) as claimed
+   from (
      select coin, address, created_at from crypto_payments where open
      union all
      select coin, address, sent_at from crypto_transfers where state = 'new' and seen_at > now() - interval '3 days'
@@ -160,8 +164,8 @@ export async function checkPayments(): Promise<void> {
   await settleAll();
 }
 
-async function look(coin: Coin, { addresses, since }: Work, lastBlock: number): Promise<void> {
-  const { transfers, block } = await scan(coin.id, { addresses, since, block: lastBlock });
+async function look(coin: Coin, { addresses, since, claimed }: Work, lastBlock: number): Promise<void> {
+  const { transfers, block, problem } = await scan(coin.id, { addresses, since, claimed, block: lastBlock });
   // Litecoin's miners set the clock, which can be off by up to two hours. Elsewhere only ours can be a little off.
   const from = since.getTime() - (coin.id === 'ltc' ? 120 : 2) * 60_000;
   // What came in before anyone was asked to pay is not ours to judge.
@@ -188,7 +192,7 @@ async function look(coin: Coin, { addresses, since }: Work, lastBlock: number): 
          join crypto_payments c on c.order_id = p.order_id and ${plain('c.claimed')} = ${plain('t.txid')}
          where t.coin = $1 and t.payment_id is null and t.state in ('new', 'look') order by t.id, p.id
        ) p where p.transfer = t.id`, [coin.id, ...CLOSE]);
-    await run('update crypto_checks set finished_at = now(), problem = null, block = greatest(block, $2) where coin = $1', [coin.id, block]);
+    await run('update crypto_checks set finished_at = case when $3::text is null then now() else finished_at end, problem = $3, block = greatest(block, $2) where coin = $1', [coin.id, block, problem?.slice(0, 500) ?? null]);
   });
 }
 

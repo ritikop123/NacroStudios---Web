@@ -7,8 +7,8 @@ import type { Coin, CoinId } from '@/content/coins';
 
 /** Money that arrived. `ref` is the transaction and the place in it. `confirmed` means it won't be undone any more. */
 export type Transfer = { ref: string; txid: string; address: string; units: string; sentAt: Date; confirmed: boolean };
-export type Scan = { transfers: Transfer[]; /** The last block read, for coins read block by block. */ block: number };
-type Ask = { addresses: string[]; since: Date; block: number };
+export type Scan = { transfers: Transfer[]; /** The last block read, for coins read block by block. */ block: number; /** Why only a part was read. */ problem?: string };
+type Ask = { addresses: string[]; since: Date; block: number; /** Transactions that customers say are theirs. */ claimed: string[] };
 
 const USDT_TRON = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 const USDT_BSC = '0x55d398326f99059ff775485246999027b3197955';
@@ -89,10 +89,11 @@ async function tron({ addresses, since }: Ask): Promise<Scan> {
 
 type Log = { address: string; topics: string[]; data: string; blockNumber: string; transactionHash: string; logIndex: string; blockTimestamp?: string; removed?: boolean };
 
-async function node<T>(place: string, method: string, params: unknown[]): Promise<T> {
+async function node<T>(place: string, method: string, params: unknown[], orNothing = false): Promise<T> {
   const answer = await json<{ result?: T; error?: { message: string } }>(place, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
+  if (orNothing && answer.result === null) return null as T;
   if (answer.error || answer.result === undefined || answer.result === null) throw new Error(`${new URL(place).host}: ${answer.error?.message ?? 'no answer'}`);
   return answer.result;
 }
@@ -108,7 +109,44 @@ const SECONDS_PER_BLOCK = 0.2;
 /** Read as well, in case our clock is a little off. */
 const SPARE = 600;
 
-async function bsc({ addresses, since, block }: Ask): Promise<Scan> {
+/** A transfer out of a log, if it is USDT for one of our addresses. */
+function usdtIn(log: Log, addresses: string[]): { address: string; ref: string; txid: string; units: string } | undefined {
+  const address = addresses.find((one) => log.topics[2]?.toLowerCase().endsWith(one.slice(2).toLowerCase()));
+  if (log.removed || log.address.toLowerCase() !== USDT_BSC || log.topics[0] !== TRANSFER || !address) return;
+  return { address, ref: `${log.transactionHash}:${Number(log.logIndex)}`, txid: log.transactionHash, units: BigInt(log.data).toString() };
+}
+
+/**
+ * The transactions customers gave us. Only few free nodes can search for payments, and those can refuse for many minutes.
+ * Binance's own nodes can't search, but do show a transaction, and hardly refuse.
+ */
+async function bscClaimed({ addresses, claimed }: Ask): Promise<Transfer[]> {
+  if (!claimed.length) return [];
+  const places = ['https://bsc-dataseed.bnbchain.org', 'https://bsc-dataseed.binance.org', 'https://bsc-rpc.publicnode.com'];
+  return firstOf(places, async (place) => {
+    const top = Number(await node<string>(place, 'eth_blockNumber', [])) - SETTLED;
+    const found = await Promise.all(claimed.map(async (txid) => {
+      const receipt = await node<{ status: string; blockNumber: string; logs: Log[] } | null>(place, 'eth_getTransactionReceipt', [txid.startsWith('0x') ? txid : `0x${txid}`], true);
+      const ours = receipt?.status === '0x1' ? receipt.logs.flatMap((log) => usdtIn(log, addresses) ?? []) : [];
+      if (!receipt || !ours.length) return [];
+      const { timestamp } = await node<{ timestamp: string }>(place, 'eth_getBlockByNumber', [receipt.blockNumber, false]);
+      return ours.map((one) => ({ ...one, sentAt: new Date(Number(timestamp) * 1000), confirmed: Number(receipt.blockNumber) <= top }));
+    }));
+    return found.flat();
+  });
+}
+
+async function bsc(ask: Ask): Promise<Scan> {
+  const [named, searched] = await Promise.allSettled([bscClaimed(ask), bscSearch(ask)]);
+  if (named.status === 'rejected') console.error('BEP20: looking up transaction IDs failed:', named.reason);
+  const transfers = named.status === 'fulfilled' ? named.value : [];
+  if (searched.status === 'fulfilled') return { transfers: [...transfers, ...searched.value.transfers], block: searched.value.block };
+  if (!transfers.length) throw searched.reason;
+  // The blocks were not searched, so the next look starts at the same one.
+  return { transfers, block: ask.block, problem: searched.reason instanceof Error ? searched.reason.message : String(searched.reason) };
+}
+
+async function bscSearch({ addresses, since, block }: Ask): Promise<Scan> {
   const places = [...(process.env.BSC_RPC_URL ? [process.env.BSC_RPC_URL] : []), 'https://bsc-rpc.publicnode.com', 'https://rpc-bnb.blockmachine.io'];
   return firstOf(places, async (place) => {
     const top = Number(await node<string>(place, 'eth_blockNumber', [])) - SETTLED;
@@ -122,13 +160,10 @@ async function bsc({ addresses, since, block }: Ask): Promise<Scan> {
         topics: [TRANSFER, null, addresses.map((address) => `0x${address.slice(2).toLowerCase().padStart(64, '0')}`)],
       }]);
       for (const log of logs) {
-        const address = addresses.find((one) => log.topics[2]?.toLowerCase().endsWith(one.slice(2).toLowerCase()));
-        if (log.removed || log.address.toLowerCase() !== USDT_BSC || log.topics[0] !== TRANSFER || !address) continue;
+        const ours = usdtIn(log, addresses);
+        if (!ours) continue;
         const time = log.blockTimestamp ?? (await node<{ timestamp: string }>(place, 'eth_getBlockByNumber', [log.blockNumber, false])).timestamp;
-        transfers.push({
-          ref: `${log.transactionHash}:${Number(log.logIndex)}`, txid: log.transactionHash, address, units: BigInt(log.data).toString(),
-          sentAt: new Date(Number(time) * 1000), confirmed: true,
-        });
+        transfers.push({ ...ours, sentAt: new Date(Number(time) * 1000), confirmed: true });
       }
     }
     return { transfers, block: Math.max(block, top) };
@@ -182,12 +217,12 @@ const scans: Record<CoinId, (ask: Ask) => Promise<Scan>> = { ltc, sol: solana, '
 
 /** What arrived at these addresses since a moment, and maybe some from before it. */
 export async function scan(coin: CoinId, ask: Ask): Promise<Scan> {
-  const { transfers, block } = await scans[coin](ask).catch(async () => {
+  const { transfers, ...rest } = await scans[coin](ask).catch(async () => {
     await new Promise((done) => setTimeout(done, 2000));
     return scans[coin](ask);
   });
   // Tricksters send nothing at all, so that their own address shows up in a wallet's history.
-  return { transfers: transfers.filter(({ units }) => /^[1-9]\d*$/.test(units)), block };
+  return { transfers: transfers.filter(({ units }) => /^[1-9]\d*$/.test(units)), ...rest };
 }
 
 const names: Partial<Record<CoinId, string>> = { ltc: 'litecoin', sol: 'solana' };
