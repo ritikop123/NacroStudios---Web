@@ -2,29 +2,51 @@
 //
 //   node scripts/licence-keys.mjs
 //
-// It prints two things:
-//   • a PUBLIC key  — you bake this into the DupeDetective plugin (./bake-key.sh "<public key>"),
-//                     so the plugin trusts only grants this website signs.
-//   • a PRIVATE key — the website signs with this. Keep it secret. Set it as LICENCE_PRIVATE_KEY,
-//                     on Cloudflare (`npx wrangler secret put LICENCE_PRIVATE_KEY`); for local
-//                     testing, in a git-ignored .env.local (for `npm run dev`) or .dev.vars
-//                     (for `npm run preview`).
+// It shows ONLY the PUBLIC key on screen and copies the PRIVATE key to your clipboard, so the
+// private key is never printed where it could be pasted or logged by accident.
 //
-// Run it once and keep the output safe. If you lose the private key, every sold copy that was baked
-// with the matching public key stops renewing its licence, so make a new pair and rebuild the plugin.
+//   • PUBLIC key  — shown here. Bake it into the DupeDetective plugin (./bake-key.sh "<public key>").
+//   • PRIVATE key — now on your clipboard. Paste it straight into the LICENCE_PRIVATE_KEY secret on
+//                   the Cloudflare Worker (Settings > Variables and Secrets), or into a git-ignored
+//                   .env.local (for `npm run dev`) / .dev.vars (for `npm run preview`). Never paste it
+//                   into a chat or commit it.
+//
+// If you ever expose a private key, treat that pair as burned: run this again for a fresh pair, set
+// the new secret, and rebuild the plugin with the new public key.
 import { generateKeyPairSync } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const pub = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 const priv = privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64');
 
-console.log('\n=== PUBLIC key — bake this into the plugin ===');
-console.log('Run in the DupeDetective plugin project:  ./bake-key.sh "' + pub + '"');
-console.log('\n=== PRIVATE key — keep this secret ===');
-console.log('Set it on Cloudflare:   npx wrangler secret put LICENCE_PRIVATE_KEY');
-console.log('(paste the line below when it asks for the value)');
-console.log(priv);
-console.log('\nFor `npm run dev`, create a git-ignored .env.local in the project root with:');
-console.log('LICENCE_PRIVATE_KEY=' + priv);
-console.log('(For `npm run preview`, put the same line in a .dev.vars file next to wrangler.jsonc.)');
-console.log('\nDo not commit the private key, .env.local or .dev.vars to git.\n');
+/** Copies text to the OS clipboard without echoing it. Returns true on success. */
+function toClipboard(text) {
+  const tries = process.platform === 'win32'
+    ? [['clip']]
+    : process.platform === 'darwin'
+      ? [['pbcopy']]
+      : [['wl-copy'], ['xclip', '-selection', 'clipboard'], ['xsel', '--clipboard', '--input']];
+  for (const [cmd, ...args] of tries) {
+    const result = spawnSync(cmd, args, { input: text });
+    if (!result.error && result.status === 0) return true;
+  }
+  return false;
+}
+
+console.log('\n=== PUBLIC key — safe to share; bake this into the plugin ===');
+console.log('Run in the DupeDetective plugin project:  ./bake-key.sh "' + pub + '"\n');
+
+if (toClipboard(priv)) {
+  console.log('=== PRIVATE key — copied to your clipboard (NOT shown here) ===');
+  console.log('Paste it now into the Cloudflare Worker secret named LICENCE_PRIVATE_KEY.');
+  console.log('(For local testing, paste it into a git-ignored .env.local as LICENCE_PRIVATE_KEY=...)');
+  console.log('Keep it secret. Do not paste it into any chat.\n');
+} else {
+  // No clipboard available: write it to the git-ignored .env.local rather than print it.
+  writeFileSync('.env.local', 'LICENCE_PRIVATE_KEY=' + priv + '\n', { flag: 'a' });
+  console.log('=== PRIVATE key — written to .env.local (git-ignored), NOT shown here ===');
+  console.log('Open .env.local, copy the LICENCE_PRIVATE_KEY value, and paste it into the Cloudflare');
+  console.log('Worker secret named LICENCE_PRIVATE_KEY. Keep it secret; do not paste it into any chat.\n');
+}

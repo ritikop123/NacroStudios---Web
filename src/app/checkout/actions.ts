@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { PayProblem } from '@/content/coins';
 import { rowId } from '@/lib/admin';
-import { changeCoin, claim, startOrder } from '@/lib/payments';
+import { changeCoin, claim, startOrder, startSlotOrder } from '@/lib/payments';
 import { requireUser } from '@/lib/session';
 
 type Refusal = { problem: PayProblem } | undefined;
@@ -27,6 +27,12 @@ export async function buy(productId: string, coin: string): Promise<Refusal> {
   const user = await requireUser();
   if (!rowId(String(productId))) return { problem: 'gone' };
   return go(() => startOrder(user, String(productId), String(coin)));
+}
+
+export async function addServerSlot(licenceId: string, coin: string): Promise<Refusal> {
+  const user = await requireUser();
+  if (!rowId(String(licenceId))) return { problem: 'notOwned' };
+  return go(() => startSlotOrder(user, String(licenceId), String(coin)));
 }
 
 export async function payWith(orderId: string, coin: string): Promise<Refusal> {

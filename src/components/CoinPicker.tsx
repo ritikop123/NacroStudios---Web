@@ -2,11 +2,11 @@
 
 import { unstable_rethrow } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { buy, payWith } from '@/app/checkout/actions';
+import { addServerSlot, buy, payWith } from '@/app/checkout/actions';
 import { checkout, coins, type PayProblem, payProblems } from '@/content/coins';
 
-/** Which coin to pay with, for a product that is bought now or for an order that is waiting for its money. */
-export function CoinPicker({ product, order, now, label }: { product?: string; order?: string; /** The coin chosen before. */ now?: string; label: string }) {
+/** Which coin to pay with, for a product that is bought now, an extra server slot, or an order that is waiting for its money. */
+export function CoinPicker({ product, order, slot, now, label }: { product?: string; order?: string; /** A licence id, to buy it an extra server slot. */ slot?: string; /** The coin chosen before. */ now?: string; label: string }) {
   const [problem, setProblem] = useState<PayProblem>();
   const [busy, start] = useTransition();
   return (
@@ -19,7 +19,7 @@ export function CoinPicker({ product, order, now, label }: { product?: string; o
         setProblem(undefined);
         start(async () => {
           try {
-            const refusal = await (order ? payWith(order, coin) : buy(product!, coin));
+            const refusal = await (order ? payWith(order, coin) : slot ? addServerSlot(slot, coin) : buy(product!, coin));
             if (refusal) setProblem(refusal.problem);
           } catch (error) {
             unstable_rethrow(error);

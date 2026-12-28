@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import { allCoins, coinOf, coins, MINUTES, type Coin, type PayProblem } from '@/content/coins';
 import { scan, usdRate } from './chains';
 import { query, transaction, type Query } from './db';
-import { issueLicencesForOrder } from './licence';
+import { EXTRA_SLOT_CENTS, issueLicencesForOrder, MAX_SERVERS } from './licence';
 import type { User } from './session';
 
 // Everyone pays to the same address of a coin, so the amount says which order a payment is for: it is a little more
@@ -76,6 +76,9 @@ export async function startOrder(user: User, productId: string, coinId: string):
     `select id::text, name, price_cents as cents, currency from products where id = $1 and (status = 'published' or $2)`, [productId, user.role === 'admin']);
   // Everything is priced in dollars, and only dollars can be turned into coins here.
   if (!product || product.currency !== 'USD') return { problem: 'gone' };
+  // One licence per customer per plugin: an owner adds server slots instead of buying it again.
+  const [owned] = await query('select 1 from licences where user_id = $1 and product_id = $2 and status = $3 limit 1', [user.id, product.id, 'active']);
+  if (owned) return { problem: 'owned' };
   const found = product.cents > 0 ? await priced(coinId) : null;
   if (found && 'problem' in found) return found;
 
@@ -110,14 +113,62 @@ export async function changeCoin(user: User, orderId: string, coinId: string): P
   });
 }
 
-/** Marks an order paid and hands out its licences, together. Says no when it was already paid or refunded. */
+/** Buys one extra server slot for a licence the customer already holds: paying raises its server limit. */
+export async function startSlotOrder(user: User, licenceId: string, coinId: string): Promise<Started> {
+  const [licence] = await query<{ id: string; productId: string; product: string }>(
+    `select l.id::text, l.product_id::text as "productId", p.name as product
+     from licences l join products p on p.id = l.product_id
+     where l.id = $1 and l.user_id = $2 and l.status = 'active'`, [licenceId, user.id]);
+  if (!licence) return { problem: 'notOwned' };
+  const found = await priced(coinId);
+  if ('problem' in found) return found;
+
+  return transaction(async (run): Promise<Started> => {
+    if (await tooMany(run, user.id)) return { problem: 'tooMany' };
+    // Hold the licence row, then count its limit plus slots already bought but not yet paid, so the max can't be passed by opening several at once.
+    const [counts] = await run<{ serverLimit: number; pending: number }>(
+      `select l.server_limit as "serverLimit",
+         (select count(*)::int from order_items i join orders o on o.id = i.order_id
+          where i.adds_server_to = l.id and i.kind = 'server_slot' and o.status = 'pending') as pending
+       from licences l where l.id = $1 for update`, [licence.id]);
+    if (!counts || counts.serverLimit + counts.pending >= MAX_SERVERS) return { problem: 'maxSlots' };
+    // Reuse a slot order this customer hasn't paid yet, so pressing twice doesn't open two.
+    const [open] = await run<{ id: string }>(
+      `select o.id::text from orders o join order_items i on i.order_id = o.id
+       where o.user_id = $1 and i.adds_server_to = $2 and i.kind = 'server_slot' and o.status = 'pending' order by o.id desc limit 1`,
+      [user.id, licence.id]);
+    let order = open?.id;
+    if (!order) {
+      [{ id: order }] = await run<{ id: string }>('insert into orders (user_id, total_cents, currency) values ($1, $2, $3) returning id::text', [user.id, EXTRA_SLOT_CENTS, 'USD']);
+      await run(
+        `insert into order_items (order_id, product_id, name, price_cents, kind, adds_server_to) values ($1, $2, $3, $4, 'server_slot', $5)`,
+        [order, licence.productId, `Extra server slot — ${licence.product}`, EXTRA_SLOT_CENTS, licence.id]);
+    }
+    await addPayment(run, order, EXTRA_SLOT_CENTS, found.coin, found.rate);
+    return { order };
+  });
+}
+
+/** Marks an order paid and applies what it earns — licences and any server-slot add-ons — together. Says no when it was already paid or refunded. */
 export async function markPaid(run: Query, orderId: string, provider: string, reference: string): Promise<boolean> {
   const [paid] = await run(
     `update orders set status = 'paid', paid_at = now(), payment_provider = $2, payment_reference = $3 where id = $1 and status in ('pending', 'cancelled') returning id`,
     [orderId, provider, reference]);
   if (!paid) return false;
   await issueLicencesForOrder(orderId, run);
+  await applyServerSlots(orderId, run);
   return true;
+}
+
+/** Raises a licence's server limit for each paid, not-yet-applied slot add-on in the order. Capped at the max, and applied only once. */
+async function applyServerSlots(orderId: string, run: Query): Promise<void> {
+  const items = await run<{ item: string; licence: string }>(
+    `select i.id::text as item, i.adds_server_to::text as licence from order_items i
+     where i.order_id = $1 and i.kind = 'server_slot' and i.slot_applied_at is null and i.adds_server_to is not null`, [orderId]);
+  for (const { item, licence } of items) {
+    await run('update licences set server_limit = least(server_limit + 1, $2) where id = $1', [licence, MAX_SERVERS]);
+    await run('update order_items set slot_applied_at = now() where id = $1', [item]);
+  }
 }
 
 // Looking for the money -------------------------------------------------------------
